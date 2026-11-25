@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +13,7 @@ import { firstValueFrom } from 'rxjs';
 import { CHARACTER_ROLES, REGIONS, WOW_CLASSES, findClass } from '../game-data';
 import {
   Character,
-  CharacterPayload,
+  CharacterPreferences,
   CharacterRank,
   CharacterRole,
   GameVersion,
@@ -25,7 +24,8 @@ import { GuildService } from '../guild.service';
   selector: 'rc-character-form',
   template: `
     <form class="character-form" (submit)="$event.preventDefault(); onSubmit()">
-      <h3>{{ character() ? 'Edit character' : 'Add character' }}</h3>
+      <h3>Edit character preferences</h3>
+      <p>Battle.net manages character identity and guild membership.</p>
 
       @if (error()) {
         <p class="character-form-error" role="alert">{{ error() }}</p>
@@ -38,12 +38,17 @@ import { GuildService } from '../guild.service';
             type="text"
             autocomplete="off"
             [value]="name()"
+            [disabled]="true"
             (input)="name.set($any($event.target).value)"
           />
         </label>
         <label>
           Region
-          <select [value]="region()" (change)="region.set($any($event.target).value)">
+          <select
+            [value]="region()"
+            [disabled]="true"
+            (change)="region.set($any($event.target).value)"
+          >
             @for (option of regions; track option) {
               <option [value]="option" [selected]="option === region()">
                 {{ option.toUpperCase() }}
@@ -57,23 +62,18 @@ import { GuildService } from '../guild.service';
             type="text"
             autocomplete="off"
             [value]="server()"
+            [disabled]="true"
             (input)="server.set($any($event.target).value)"
           />
         </label>
-        @if (serverRequired()) {
-          <button
-            class="btn btn-ghost character-form-lookup"
-            type="button"
-            [disabled]="lookingUp() || !name().trim() || !server().trim()"
-            (click)="onLookup()"
-          >
-            {{ lookingUp() ? 'Looking up…' : 'Import from Battle.net' }}
-          </button>
-        }
         <label>
           Class
-          <select [value]="classId()" (change)="onClassChange($any($event.target).value)">
-            <option value="" [selected]="!classId()" disabled>Choose</option>
+          <select
+            [value]="classId()"
+            [disabled]="true"
+            (change)="onClassChange($any($event.target).value)"
+          >
+            <option value="unknown" [selected]="classId() === 'unknown'">Unknown</option>
             @for (option of classes; track option.id) {
               <option [value]="option.id" [selected]="option.id === classId()">
                 {{ option.label }}
@@ -87,13 +87,14 @@ import { GuildService } from '../guild.service';
             type="text"
             autocomplete="off"
             [value]="race()"
+            [disabled]="true"
             (input)="race.set($any($event.target).value)"
           />
         </label>
         <label>
           Spec
           <select [value]="spec()" (change)="onSpecChange($any($event.target).value)">
-            <option value="" [selected]="!spec()" disabled>Choose</option>
+            <option value="" [selected]="!spec()">Not selected</option>
             @for (option of specNames(); track option) {
               <option [value]="option" [selected]="option === spec()">{{ option }}</option>
             }
@@ -110,7 +111,7 @@ import { GuildService } from '../guild.service';
           </select>
         </label>
         <label>
-          Rank
+          Main / alt preference
           <select [value]="rank()" (change)="rank.set($any($event.target).value)">
             <option value="main" [selected]="rank() === 'main'">Main</option>
             <option value="alt" [selected]="rank() === 'alt'">Alt</option>
@@ -189,7 +190,7 @@ export class CharacterFormComponent implements OnInit {
 
   readonly regions = REGIONS;
   readonly classes = WOW_CLASSES;
-  readonly roles = CHARACTER_ROLES;
+  readonly roles = [{ value: 'unknown' as const, label: 'Not selected' }, ...CHARACTER_ROLES];
 
   readonly name = signal('');
   readonly region = signal('eu');
@@ -201,7 +202,6 @@ export class CharacterFormComponent implements OnInit {
   readonly rank = signal<CharacterRank>('main');
   readonly playerName = signal('');
   readonly saving = signal(false);
-  readonly lookingUp = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly serverRequired = computed(() => this.gameVersion() === 'classicann');
@@ -212,14 +212,7 @@ export class CharacterFormComponent implements OnInit {
     const character = this.character();
     return character ? !character.user_id : this.canManageRoster();
   });
-  readonly isValid = computed(
-    () =>
-      !!this.name().trim() &&
-      !!this.classId() &&
-      !!this.race().trim() &&
-      !!this.spec() &&
-      (!this.serverRequired() || !!this.server().trim()),
-  );
+  readonly isValid = computed(() => this.character() !== null);
 
   ngOnInit(): void {
     const character = this.character();
@@ -250,65 +243,24 @@ export class CharacterFormComponent implements OnInit {
     if (option) this.role.set(option.role);
   }
 
-  async onLookup(): Promise<void> {
-    this.lookingUp.set(true);
-    this.error.set(null);
-    try {
-      const found = await firstValueFrom(
-        this.guildService.lookupCharacter(this.guildId(), {
-          name: this.name().trim(),
-          server: this.server().trim(),
-          region: this.region(),
-        }),
-      );
-      if (found.class && findClass(found.class)) this.onClassChange(found.class);
-      if (found.race) this.race.set(found.race);
-      const spec = found.spec?.replace(/\s+/g, '');
-      if (spec && this.specNames().includes(spec)) this.onSpecChange(spec);
-    } catch (error) {
-      this.error.set(
-        error instanceof HttpErrorResponse && error.status === 404
-          ? 'Battle.net has no such character. Check the name and server, or fill the details in by hand.'
-          : 'Battle.net is unavailable right now. You can fill the details in by hand.',
-      );
-    } finally {
-      this.lookingUp.set(false);
-    }
-  }
-
   async onSubmit(): Promise<void> {
     if (!this.isValid() || this.saving()) return;
-    const payload: CharacterPayload = {
-      name: this.name().trim(),
-      region: this.region(),
-      server: this.server().trim() || null,
-      class: this.classId(),
-      race: this.race().trim(),
+    const payload: CharacterPreferences = {
       spec: this.spec(),
       role: this.role(),
       rank: this.rank(),
       player_name: this.playerName().trim() || null,
     };
     const existing = this.character();
+    if (!existing) return;
 
     this.saving.set(true);
     this.error.set(null);
     try {
-      const saved = await firstValueFrom(
-        existing
-          ? this.guildService.updateCharacter(existing.id, payload)
-          : this.guildService.createCharacter(this.guildId(), {
-              ...payload,
-              game_version: this.gameVersion(),
-            }),
-      );
+      const saved = await firstValueFrom(this.guildService.updateCharacter(existing.id, payload));
       this.saved.emit(saved);
-    } catch (error) {
-      this.error.set(
-        error instanceof HttpErrorResponse && error.status === 409
-          ? 'This character is already on the roster for this game version.'
-          : 'Failed to save the character. Please try again.',
-      );
+    } catch {
+      this.error.set('Failed to save the character. Please try again.');
     } finally {
       this.saving.set(false);
     }

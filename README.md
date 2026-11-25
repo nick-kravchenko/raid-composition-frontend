@@ -123,13 +123,14 @@ When a same-repository pull request is closed, the workflow removes the matching
 
 ## Guild Management
 
-Authenticated users can create and manage guilds.
+Guilds and rosters are imported from Battle.net (EU TBC Anniversary and WoW Forever). Connect Battle.net on the profile page, then import a discovered guild on `/guilds`. There is no manual guild or character creation.
 
 ### Routes
 
 | Route | Description |
 | --- | --- |
-| `/guilds` | List guilds the current user belongs to; inline create form |
+| `/guilds` | List guilds the current user belongs to; discover and import guilds |
+| `/auth/battlenet/callback` | Completes Battle.net linking and returns to the profile |
 | `/guilds/:id` | Guild detail — metadata, invite link, member list with promotion |
 | `/guild-invites/:code` | Auto-accept an invite and join a guild as applicant |
 
@@ -142,9 +143,11 @@ Authenticated users can create and manage guilds.
 | `raider` | View guild and member list |
 | `applicant` | View guild |
 
-### Create a guild
+In-game guild ranks set site roles on every complete roster refresh: the two highest ranks become `admin`, other members `raider`. Roles granted on the site are kept independently of in-game ranks.
 
-`POST /api/v1/guilds` — requires authentication. Fields: `name`, `realm`, `region` (`us`/`eu`/`kr`/`tw`/`cn`), `faction` (`alliance`/`horde`), `game_version` (`classic1x`/`classic`/`classicann`).
+### Import a guild
+
+`POST /api/v1/guilds/import` with the `discovery_id` of a suggestion from `GET /api/v1/guilds/discovery`. If you are the manually assigned admin of a site guild that matches, the import attaches to it and its compositions keep working; otherwise it creates a new site guild, and matching characters move there and leave the compositions of their previous site guild. The server rechecks character ownership and requires one of the two highest in-game ranks. Roster characters that conflict with existing records are skipped and reported; guild leaders can release an owner Battle.net has not verified; spec, role and main/alt stay editable.
 
 ### Invite flow
 

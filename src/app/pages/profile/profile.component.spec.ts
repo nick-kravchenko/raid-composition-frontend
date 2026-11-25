@@ -1,3 +1,5 @@
+import { of, Subject, throwError } from 'rxjs';
+import { BattleNetService } from '../../battlenet.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
@@ -38,7 +40,19 @@ describe('ProfileComponent', () => {
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
     ).find((b) => b.textContent?.includes(label))!;
 
+  const bnet = { status: vi.fn(), connect: vi.fn(), syncCharacters: vi.fn() };
   beforeEach(async () => {
+    bnet.status.mockReturnValue(
+      of({
+        connected: false,
+        battletag: null,
+        reconnect_required: false,
+        token_expires_at: null,
+        imports: [],
+      }),
+    );
+    bnet.connect.mockResolvedValue(undefined);
+
     state = signal<AuthState>(structuredClone(authenticated));
     auth = {
       state: state.asReadonly(),
@@ -51,7 +65,10 @@ describe('ProfileComponent', () => {
     };
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
-      providers: [{ provide: AuthService, useValue: auth }],
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: BattleNetService, useValue: bnet },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();
@@ -87,24 +104,107 @@ describe('ProfileComponent', () => {
     expect(fixture.nativeElement.querySelector('img.avatar')).not.toBeNull();
   });
 
-  it('announces each dummy connection without calling authentication services', () => {
+  it('starts real Battle.net linking and keeps Warcraft Logs as a placeholder', async () => {
     button('Connect Battle.net').click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain(
-      'Battle.net: Coming soon.',
-    );
+    await fixture.whenStable();
+    expect(bnet.connect).toHaveBeenCalledOnce();
     button('Connect Warcraft Logs').click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain(
-      'Warcraft Logs: Coming soon.',
-    );
+    expect(text()).toContain('Warcraft Logs: Coming soon.');
     expect(auth.beginDiscordLogin).not.toHaveBeenCalled();
-    expect(auth.loadSession).not.toHaveBeenCalled();
+  });
+
+  it('renders per-game status and reconnection guidance without exposing tokens', async () => {
+    bnet.status.mockReturnValue(
+      of({
+        connected: true,
+        battletag: 'Player#123',
+        reconnect_required: true,
+        token_expires_at: null,
+        imports: [
+          {
+            id: 'job',
+            game_version: 'forever',
+            state: 'partial',
+            last_success_at: null,
+            last_finished_at: null,
+            next_run_at: '',
+            imported_count: 4,
+            failed_count: 1,
+            error_code: 'battlenet.partial_import',
+          },
+        ],
+      }),
+    );
+    await fixture.componentInstance.reloadConnection();
+    fixture.detectChanges();
+    expect(text()).toContain('Player#123');
+    expect(text()).toContain('WoW Forever');
+    expect(text()).toContain('4 characters imported');
+    expect(text()).toContain('Reconnect Battle.net');
+    expect(text()).not.toContain('access_token');
+  });
+
+  it('does not restore another identity connection after sign-out while status is loading', async () => {
+    const late = new Subject<any>();
+    bnet.status.mockReturnValue(late);
+    const request = fixture.componentInstance.reloadConnection();
     state.set({ status: 'unauthenticated' });
     fixture.detectChanges();
-    state.set(structuredClone(authenticated));
+    late.next({
+      connected: true,
+      battletag: 'Old#123',
+      reconnect_required: false,
+      token_expires_at: null,
+      imports: [],
+    });
+    late.complete();
+    await request;
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role=status]').textContent.trim()).toBe('');
+    expect(fixture.componentInstance.connection()).toBeNull();
+    expect(text()).not.toContain('Old#123');
+  });
+  it('stops active-import polling after sign-out', async () => {
+    vi.useFakeTimers();
+    try {
+      bnet.status.mockReturnValue(
+        of({
+          connected: true,
+          battletag: 'Player#123',
+          reconnect_required: false,
+          token_expires_at: null,
+          imports: [{ id: 'job', game_version: 'forever', state: 'running' }],
+        }),
+      );
+      await fixture.componentInstance.reloadConnection();
+      const calls = bnet.status.mock.calls.length;
+      state.set({ status: 'unauthenticated' });
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(bnet.status.mock.calls.length).toBe(calls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows connection-load errors and can retry status', async () => {
+    bnet.status.mockReturnValue(throwError(() => new Error('offline')));
+    await fixture.componentInstance.reloadConnection();
+    fixture.detectChanges();
+    expect(text()).toContain('could not be imported');
+    bnet.status.mockReturnValue(
+      of({
+        connected: true,
+        battletag: 'Recovered#123',
+        reconnect_required: false,
+        token_expires_at: null,
+        imports: [],
+      }),
+    );
+    await fixture.componentInstance.reloadConnection();
+    fixture.detectChanges();
+    expect(text()).toContain('Recovered#123');
+    expect(fixture.componentInstance.connectionError()).toBe('');
   });
 
   it('shows loading without sign-in or profile details and reacts to logout', () => {

@@ -55,12 +55,47 @@
         </div>
         <section class="panel" aria-labelledby="connections-title">
           <h2 id="connections-title">Connected accounts</h2>
-          <p>Account connections are coming soon.</p>
+          <p>
+            Connect Battle.net to import your EU characters from TBC Anniversary and WoW Forever.
+          </p>
+          @if (connectionLoading() && !connection()) {
+            <p role="status">Loading Battle.net connection…</p>
+          }
+          @if (connectionError()) {
+            <p role="alert">{{ connectionError() }}</p>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              (click)="reloadConnection()"
+              [disabled]="connectionLoading()"
+            >
+              Retry connection status
+            </button>
+          }
+          @if (connection(); as bnet) {
+            @if (bnet.connected) {
+              <p>Connected as {{ bnet.battletag || 'Battle.net player' }}.</p>
+              @if (bnet.reconnect_required) {
+                <p role="alert">Reconnect Battle.net to continue importing your characters.</p>
+              }
+              <rc-import-status [imports]="bnet.imports" />
+              <button
+                type="button"
+                class="btn btn-ghost"
+                (click)="refreshCharacters()"
+                [disabled]="pending() || connectionLoading() || bnet.reconnect_required"
+              >
+                Refresh characters
+              </button>
+              <p>Characters and imported guild rosters refresh automatically.</p>
+            }
+          }
           <div class="connections">
             <button
               class="btn connection-button connection-button--battlenet"
               type="button"
               (click)="connect('Battle.net')"
+              [disabled]="pending()"
             >
               <img
                 class="connection-logo"
@@ -70,7 +105,9 @@
                 height="24"
                 referrerpolicy="no-referrer"
               />
-              <span>Connect Battle.net</span>
+              <span>{{
+                connection()?.connected ? 'Reconnect Battle.net' : 'Connect Battle.net'
+              }}</span>
             </button>
             <button
               class="btn connection-button connection-button--warcraftlogs"

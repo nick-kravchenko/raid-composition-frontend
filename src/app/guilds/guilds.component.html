@@ -1,82 +1,125 @@
 <div class="container guilds-page">
   <h1 class="guilds-title">Guilds</h1>
-
-  @if (currentUser() === null) {
-    <p class="guilds-auth-message">Please sign in to manage guilds</p>
-  } @else {
-    <section class="guilds-create">
-      <h2 class="guilds-section-title">Create a Guild</h2>
-
-      @if (createError()) {
-        <p class="guilds-error">{{ createError() }}</p>
+  @switch (authState().status) {
+    @case ('loading') {
+      <p role="status">Loading your session…</p>
+    }
+    @case ('error') {
+      <p role="alert">Your session could not be loaded. Open your profile to try again.</p>
+      <a routerLink="/profile">Your profile</a>
+    }
+    @case ('unauthenticated') {
+      <p class="guilds-auth-message">Please sign in to manage guilds</p>
+      <a routerLink="/profile">Sign in with Discord</a>
+    }
+    @case ('authenticated') {
+      @if (error()) {
+        <p class="guilds-error" role="alert">{{ error() }}</p>
+        <button type="button" class="btn btn-ghost" (click)="reload()">Try again</button>
       }
-
-      <form class="guilds-form" (submit)="$event.preventDefault(); onCreateGuild()">
-        <input
-          type="text"
-          placeholder="Guild name"
-          [value]="formName()"
-          (input)="formName.set($any($event.target).value)"
-          autocomplete="off"
-        />
-        <input
-          type="text"
-          placeholder="Realm"
-          [value]="formRealm()"
-          (input)="formRealm.set($any($event.target).value)"
-          autocomplete="off"
-        />
-        <select
-          [value]="formRegion()"
-          (change)="formRegion.set($any($event.target).value)"
-        >
-          <option value="" disabled selected>Region</option>
-          <option value="us">US</option>
-          <option value="eu">EU</option>
-          <option value="kr">KR</option>
-          <option value="tw">TW</option>
-          <option value="cn">CN</option>
-        </select>
-        <select
-          [value]="formFaction()"
-          (change)="formFaction.set($any($event.target).value)"
-        >
-          <option value="" disabled selected>Faction</option>
-          <option value="alliance">Alliance</option>
-          <option value="horde">Horde</option>
-        </select>
-        <button
-          type="submit"
-          class="btn btn-primary"
-          [disabled]="isSubmitDisabled"
-        >
-          @if (creating()) {
-            Creating…
+      @if (feedback()) {
+        <p role="status">{{ feedback() }}</p>
+      }
+      @if (loading() && !discovery()) {
+        <p role="status">Loading guild suggestions…</p>
+      }
+      @if (discovery(); as data) {
+        <section class="guilds-create" aria-labelledby="discover-title">
+          <h2 id="discover-title" class="guilds-section-title">Discover your guilds</h2>
+          @if (!data.connection.connected) {
+            <p>Connect Battle.net to import your EU characters and discover their guilds.</p>
+            <a class="btn btn-primary" routerLink="/profile">Connect Battle.net</a>
+          } @else if (data.connection.reconnect_required) {
+            <p>Reconnect Battle.net to continue importing your characters and guilds.</p>
+            <a class="btn btn-primary" routerLink="/profile">Reconnect Battle.net</a>
           } @else {
-            Create Guild
+            <rc-import-status [imports]="data.connection.imports" />
+            <button
+              type="button"
+              class="btn btn-ghost"
+              (click)="refresh()"
+              [disabled]="pending() || loading() || active(data.connection.imports)"
+            >
+              {{ pending() ? 'Refreshing…' : 'Refresh characters and suggestions' }}
+            </button>
+            <p>
+              Guild imports require one of your characters to hold either of the two highest in-game
+              guild ranks. This grants administration for that guild only.
+            </p>
+            @if (data.suggestions.length === 0 && !active(data.connection.imports)) {
+              <p>
+                No guilds found in your imported characters. Refresh after joining a guild or
+                logging out of the game.
+              </p>
+            }
+            <ul class="guilds-list">
+              @for (suggestion of data.suggestions; track suggestion.id) {
+                <li class="guild-card">
+                  <strong class="guild-name">{{ suggestion.guild_name }}</strong>
+                  <span class="guild-meta"
+                    >{{ gameLabel(suggestion.game_version) }} · EU
+                    @if (suggestion.realm_slug) {
+                      · {{ suggestion.realm_slug }}
+                    }
+                  </span>
+                  @if (suggestion.existing_guild_id) {
+                    <span>Already imported</span>
+                    @if (hasGuild(suggestion.existing_guild_id)) {
+                      <a [routerLink]="['/guilds', suggestion.existing_guild_id]">View guild</a>
+                    } @else {
+                      <span
+                        >Waiting for the guild roster to confirm your access. Refresh after
+                        synchronization finishes.</span
+                      >
+                    }
+                  } @else if (suggestion.eligible) {
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      (click)="importGuild(suggestion)"
+                      [disabled]="importing() !== null"
+                    >
+                      {{
+                        importing() === suggestion.id
+                          ? 'Importing complete roster…'
+                          : 'Import guild and roster'
+                      }}
+                    </button>
+                  } @else {
+                    <span>{{
+                      suggestion.guild_rank === null
+                        ? 'Guild rank could not be verified. Refresh to try again.'
+                        : 'Your verified character does not hold one of the two highest guild ranks.'
+                    }}</span>
+                  }
+                </li>
+              }
+            </ul>
           }
-        </button>
-      </form>
-    </section>
-
-    <section class="guilds-list-section">
-      <h2 class="guilds-section-title">Your Guilds</h2>
-
-      @if (guilds().length === 0) {
-        <p class="guilds-empty">No guilds yet. Create one above.</p>
-      } @else {
+        </section>
+      }
+      <section class="guilds-list-section">
+        <h2 class="guilds-section-title">Your Guilds</h2>
+        @if (guilds().length === 0) {
+          <p class="guilds-empty">
+            No guilds yet. Connect Battle.net and import an eligible guild above.
+          </p>
+        }
         <ul class="guilds-list">
           @for (guild of guilds(); track guild.id) {
-            <li class="guild-card" [routerLink]="['/guilds', guild.id]">
-              <span class="guild-name">{{ guild.name }}</span>
-              <span class="guild-meta">{{ guild.realm }} &middot; {{ guild.region | uppercase }} &middot; {{ guild.faction | titlecase }}</span>
+            <li class="guild-card">
+              <a class="guild-name" [routerLink]="['/guilds', guild.id]">{{ guild.name }}</a>
+              <span class="guild-meta"
+                >{{ guild.realm }} · {{ guild.region | uppercase }} ·
+                {{ guild.faction | titlecase }}</span
+              >
               @if (guild.membership_role) {
-                <span class="guild-role">{{ guild.membership_role }}</span>
+                <span class="guild-role">Guild role: {{ guild.membership_role }}</span>
               }
             </li>
           }
         </ul>
-      }
-    </section>
+      </section>
+    }
   }
 </div>

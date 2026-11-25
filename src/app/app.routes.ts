@@ -5,20 +5,56 @@ import { HomeComponent } from './pages/home/home.component';
 import { StyleDemoComponent } from './pages/style-demo/style-demo.component';
 
 export const routes: Routes = [
+  {
+    path: 'auth/battlenet/callback',
+    loadComponent: () =>
+      import('./auth/battlenet-callback.component').then((m) => m.BattleNetCallbackComponent),
+  },
   { path: 'auth/discord/callback', component: DiscordCallbackComponent },
   {
     path: '',
     component: LayoutComponent,
     children: [
       { path: '', component: HomeComponent, pathMatch: 'full' },
-      { path: 'profile', loadComponent: () => import('./pages/profile/profile.component').then(m => m.ProfileComponent) },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
+      },
       { path: 'style-demo', component: StyleDemoComponent },
-      { path: 'guilds', loadComponent: () => import('./guilds/guilds.component').then(m => m.GuildsComponent) },
-      { path: 'guilds/:id', loadComponent: () => import('./guilds/guild-detail.component').then(m => m.GuildDetailComponent) },
-      { path: 'guilds/:id/compositions', loadComponent: () => import('./compositions/composition-list.component').then(m => m.CompositionListComponent) },
-      { path: 'guilds/:id/compositions/:compositionId', loadComponent: () => import('./compositions/composition-editor.component').then(m => m.CompositionEditorComponent) },
-      { path: 'guild-invites/:code', loadComponent: () => import('./guild-invites/accept-invite.component').then(m => m.AcceptInviteComponent) },
-      { path: 'characters/:id', loadComponent: () => import('./characters/character-detail.component').then(m => m.CharacterDetailComponent) },
+      {
+        path: 'guilds',
+        loadComponent: () => import('./guilds/guilds.component').then((m) => m.GuildsComponent),
+      },
+      {
+        path: 'guilds/:id',
+        loadComponent: () =>
+          import('./guilds/guild-detail.component').then((m) => m.GuildDetailComponent),
+      },
+      {
+        path: 'guilds/:id/compositions',
+        loadComponent: () =>
+          import('./compositions/composition-list.component').then(
+            (m) => m.CompositionListComponent,
+          ),
+      },
+      {
+        path: 'guilds/:id/compositions/:compositionId',
+        loadComponent: () =>
+          import('./compositions/composition-editor.component').then(
+            (m) => m.CompositionEditorComponent,
+          ),
+      },
+      {
+        path: 'guild-invites/:code',
+        loadComponent: () =>
+          import('./guild-invites/accept-invite.component').then((m) => m.AcceptInviteComponent),
+      },
+      {
+        path: 'characters/:id',
+        loadComponent: () =>
+          import('./characters/character-detail.component').then((m) => m.CharacterDetailComponent),
+      },
     ],
   },
 ];

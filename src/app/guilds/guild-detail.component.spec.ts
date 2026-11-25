@@ -1,8 +1,10 @@
+import { BattleNetService } from '../battlenet.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { computed, signal } from '@angular/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { AuthService } from '../auth/auth.service';
 import { AuthState, SafeUser } from '../auth/auth.models';
@@ -28,7 +30,7 @@ function makeGuild(role: Guild['membership_role']): Guild {
     realm: 'Silvermoon',
     region: 'eu',
     faction: 'alliance',
-  invite_url: 'http://localhost:4200/guild-invites/stub-code',
+    invite_url: 'http://localhost:4200/guild-invites/stub-code',
     created_at: '2026-05-01T00:00:00Z',
     updated_at: '2026-05-01T00:00:00Z',
     deleted_at: null,
@@ -105,9 +107,7 @@ describe('GuildDetailComponent', () => {
       listMembers: vi.fn().mockReturnValue(of(members)),
       listCharacters: vi.fn().mockReturnValue(of(characters)),
       createInvite: vi.fn().mockReturnValue(of(stubInvite)),
-      promoteMember: vi.fn().mockReturnValue(
-        of({ ...stubMember, role: 'raider' as const }),
-      ),
+      promoteMember: vi.fn().mockReturnValue(of({ ...stubMember, role: 'raider' as const })),
     };
 
     TestBed.configureTestingModule({
@@ -116,6 +116,13 @@ describe('GuildDetailComponent', () => {
         provideRouter([]),
         { provide: AuthService, useValue: buildAuthService(authState) },
         { provide: GuildService, useValue: guildService },
+        {
+          provide: BattleNetService,
+          useValue: {
+            guildStatus: vi.fn().mockReturnValue(of({ imports: [] })),
+            syncGuild: vi.fn().mockReturnValue(of({ imports: [] })),
+          },
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -147,10 +154,15 @@ describe('GuildDetailComponent', () => {
   });
 
   it('shows only the selected game version and keeps them apart', async () => {
-    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'raider', [], [
-      makeCharacter('tbc', 'warrior', 'Fury'),
-      { ...makeCharacter('frv', 'mage', 'Fire'), game_version: 'forever' },
-    ]);
+    setupModule(
+      { status: 'authenticated', user: stubUser, session: {} as never },
+      'raider',
+      [],
+      [
+        makeCharacter('tbc', 'warrior', 'Fury'),
+        { ...makeCharacter('frv', 'mage', 'Fire'), game_version: 'forever' },
+      ],
+    );
     await createComponent();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -166,32 +178,121 @@ describe('GuildDetailComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Char-tbc');
   });
 
-  it('leaders can bind an unbound character to a member, raiders cannot', async () => {
-    const member = { ...stubMember, role: 'raider' as const };
-    const unbound = { ...makeCharacter('c1', 'warrior', 'Fury'), user_id: null, player_name: 'Lazykit' };
-    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'officer', [member], [unbound]);
-    (guildService as any).bindCharacter = vi
-      .fn()
-      .mockReturnValue(of({ ...unbound, user_id: member.user_id, player_name: null }));
+  it('leaders see verified ownership as text and cannot manually bind roster characters', async () => {
+    const unbound = {
+      ...makeCharacter('c1', 'warrior', 'Fury'),
+      user_id: null,
+      player_name: 'Lazykit',
+      guild_rank: 1,
+    };
+    setupModule(
+      { status: 'authenticated', user: stubUser, session: {} as never },
+      'officer',
+      [],
+      [unbound],
+    );
     await createComponent();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.guild-detail-character-owner')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Lazykit');
+    expect(fixture.nativeElement.textContent).toContain('In-game guild rank: 2');
+    expect(fixture.nativeElement.textContent).not.toContain('Add character');
+  });
 
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('.guild-detail-character-owner');
-    expect(select.options[select.selectedIndex].textContent).toContain('Unbound (Lazykit)');
+  describe('releasing an owner', () => {
+    const bound = { ...makeCharacter('c1', 'warrior', 'Fury'), can_release_owner: true };
+    const verified = { ...makeCharacter('c2', 'mage', 'Fire'), can_release_owner: false };
+    const releaseButtons = () =>
+      [...fixture.nativeElement.querySelectorAll('button')].filter((b: HTMLButtonElement) =>
+        b.textContent?.includes('Release owner'),
+      ) as HTMLButtonElement[];
 
-    select.value = member.user_id;
-    select.dispatchEvent(new Event('change'));
+    async function setupRelease(release: ReturnType<typeof vi.fn>): Promise<void> {
+      setupModule(
+        { status: 'authenticated', user: stubUser, session: {} as never },
+        'officer',
+        [],
+        [bound, verified],
+      );
+      Object.assign(guildService, { releaseOwner: release });
+      await createComponent();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('is offered only for bindings the server allows and updates the row', async () => {
+      const release = vi
+        .fn()
+        .mockReturnValue(of({ ...bound, user_id: null, can_release_owner: false }));
+      await setupRelease(release);
+      expect(releaseButtons()).toHaveLength(1);
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      releaseButtons()[0].click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(release).toHaveBeenCalledExactlyOnceWith('c1');
+      expect(releaseButtons()).toHaveLength(0);
+    });
+
+    it('does nothing unless confirmed', async () => {
+      const release = vi.fn();
+      await setupRelease(release);
+      vi.spyOn(window, 'confirm').mockReturnValue(false);
+      await component.onReleaseOwner(bound);
+      expect(release).not.toHaveBeenCalled();
+    });
+
+    it('explains that verified ownership cannot be released', async () => {
+      await setupRelease(
+        vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 }))),
+      );
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      await component.onReleaseOwner(bound);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Battle.net verified this owner');
+      expect(component.releasingCharacterId()).toBeNull();
+    });
+  });
+
+  it('clears cached roster and management state if synchronization revokes guild access', async () => {
+    setupModule(
+      { status: 'authenticated', user: stubUser, session: {} as never },
+      'admin',
+      [],
+      [makeCharacter('c1', 'warrior', 'Fury')],
+    );
+    await createComponent();
+    fixture.detectChanges();
     await fixture.whenStable();
-
-    expect((guildService as any).bindCharacter).toHaveBeenCalledWith('c1', member.user_id);
-    expect(component.characters()[0].user_id).toBe(member.user_id);
+    const bnet = TestBed.inject(BattleNetService);
+    vi.mocked(bnet.guildStatus).mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 403 })),
+    );
+    await component.refreshRoster();
+    fixture.detectChanges();
+    expect(component.guild()).toBeNull();
+    expect(component.characters()).toEqual([]);
+    expect(component.members()).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('access changed');
   });
 
   it('raiders see the owner as text instead of the bind control', async () => {
-    const unbound = { ...makeCharacter('c1', 'warrior', 'Fury'), user_id: null, player_name: 'Lazykit' };
-    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'raider', [], [unbound]);
+    const unbound = {
+      ...makeCharacter('c1', 'warrior', 'Fury'),
+      user_id: null,
+      player_name: 'Lazykit',
+    };
+    setupModule(
+      { status: 'authenticated', user: stubUser, session: {} as never },
+      'raider',
+      [],
+      [unbound],
+    );
     await createComponent();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -220,11 +321,9 @@ describe('GuildDetailComponent', () => {
   });
 
   it('non-admin membership role hides Generate Invite button and promotion buttons', async () => {
-    setupModule(
-      { status: 'authenticated', user: stubUser, session: {} as never },
-      'raider',
-      [stubMember],
-    );
+    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'raider', [
+      stubMember,
+    ]);
     await createComponent();
 
     fixture.detectChanges();
@@ -240,18 +339,12 @@ describe('GuildDetailComponent', () => {
     );
     expect(generateInviteBtn).toBeUndefined();
 
-    const promoteBtn = Array.from(allButtons).find((b) =>
-      b.textContent?.includes('Promote'),
-    );
+    const promoteBtn = Array.from(allButtons).find((b) => b.textContent?.includes('Promote'));
     expect(promoteBtn).toBeUndefined();
   });
 
   it('admin membership role shows Generate Invite button', async () => {
-    setupModule(
-      { status: 'authenticated', user: stubUser, session: {} as never },
-      'admin',
-      [],
-    );
+    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'admin', []);
     await createComponent();
 
     fixture.detectChanges();
@@ -262,18 +355,12 @@ describe('GuildDetailComponent', () => {
 
     const allButtons: NodeListOf<HTMLButtonElement> =
       fixture.nativeElement.querySelectorAll('button');
-    const inviteBtn = Array.from(allButtons).find((b) =>
-      b.textContent?.trim().includes('Invite'),
-    );
+    const inviteBtn = Array.from(allButtons).find((b) => b.textContent?.trim().includes('Invite'));
     expect(inviteBtn).toBeDefined();
   });
 
   it('onGenerateInvite calls createInvite and sets inviteUrl', async () => {
-    setupModule(
-      { status: 'authenticated', user: stubUser, session: {} as never },
-      'admin',
-      [],
-    );
+    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'admin', []);
     await createComponent();
 
     fixture.detectChanges();
@@ -287,11 +374,9 @@ describe('GuildDetailComponent', () => {
   });
 
   it('onPromoteMember calls promoteMember and updates the member role in the signal', async () => {
-    setupModule(
-      { status: 'authenticated', user: stubUser, session: {} as never },
-      'admin',
-      [stubMember],
-    );
+    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'admin', [
+      stubMember,
+    ]);
     await createComponent();
 
     fixture.detectChanges();
@@ -367,9 +452,7 @@ describe('GuildDetailComponent', () => {
   });
 
   it('template renders character rows with class, spec, name, rank when characters exist', async () => {
-    const chars: Character[] = [
-      makeCharacter('c1', 'Druid', 'Balance'),
-    ];
+    const chars: Character[] = [makeCharacter('c1', 'Druid', 'Balance')];
     setupModule(
       { status: 'authenticated', user: stubUser, session: {} as never },
       'raider',
@@ -389,7 +472,9 @@ describe('GuildDetailComponent', () => {
     expect(text).toContain('Balance');
     expect(text).toContain('Char-c1');
     expect(text).toContain('main');
-    const link: HTMLAnchorElement | null = fixture.nativeElement.querySelector('a[href="/characters/c1"]');
+    const link: HTMLAnchorElement | null = fixture.nativeElement.querySelector(
+      'a[href="/characters/c1"]',
+    );
     expect(link).not.toBeNull();
   });
 

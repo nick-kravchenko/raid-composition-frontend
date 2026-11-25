@@ -131,7 +131,7 @@ export function specIcon(classId: string, spec: string, role: CharacterRole): st
   const match =
     option?.specs.find((s) => s.spec === spec && s.role === role) ??
     option?.specs.find((s) => s.spec === spec);
-  return match?.icon ?? option?.icon ?? 'class_warrior.jpg';
+  return match?.icon ?? option?.icon ?? 'unknown-class.svg';
 }
 
 export interface RoleFilterOption {

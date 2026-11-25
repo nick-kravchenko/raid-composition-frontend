@@ -36,13 +36,6 @@ export interface GuildInvite {
   code: string;
 }
 
-export interface CreateGuildPayload {
-  name: string;
-  realm: string;
-  region: GuildRegion;
-  faction: GuildFaction;
-}
-
 export interface GuildsResponse {
   guilds: Guild[];
 }
@@ -59,7 +52,7 @@ export interface GuildInviteResponse {
   invite: GuildInvite;
 }
 
-export type CharacterRole = 'tank' | 'heal' | 'melee' | 'ranged';
+export type CharacterRole = 'unknown' | 'tank' | 'heal' | 'melee' | 'ranged';
 export type CharacterRank = 'main' | 'alt';
 
 export interface CharacterOwner {
@@ -75,6 +68,8 @@ export interface Character {
   player_name: string | null;
   owner: CharacterOwner | null;
   can_manage: boolean;
+  provider_managed?: boolean;
+  can_release_owner?: boolean;
   name: string;
   region: string;
   server: string | null;
@@ -83,29 +78,18 @@ export interface Character {
   spec: string;
   role: CharacterRole;
   rank: CharacterRank;
+  guild_rank?: number | null;
+  guild_rank_name?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
 }
 
-export interface CharacterPayload {
-  name: string;
-  region: string;
-  server: string | null;
-  class: string;
-  race: string;
+export interface CharacterPreferences {
   spec: string;
   role: CharacterRole;
   rank: CharacterRank;
   player_name: string | null;
-}
-
-export interface CharacterLookup {
-  class: string | null;
-  race: string | null;
-  spec: string | null;
-  faction: string | null;
-  level: number | null;
 }
 
 export interface CompositionRaid {

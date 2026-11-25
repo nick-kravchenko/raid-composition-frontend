@@ -1,7 +1,10 @@
 <div class="container guild-detail-page">
   <a class="guild-detail-back" [routerLink]="['/guilds']">&larr; Back to Guilds</a>
 
-  @if (unauthenticated()) {
+  @if (authState().status === 'error') {
+    <p role="alert">Your session could not be loaded. Open your profile to retry.</p>
+    <a routerLink="/profile">Your profile</a>
+  } @else if (unauthenticated()) {
     <p class="guild-detail-auth-message">Please sign in to view guild details.</p>
   } @else if (loadError()) {
     <p class="guild-detail-error">{{ loadError() }}</p>
@@ -11,10 +14,13 @@
     <section class="guild-detail-header">
       <h1 class="guild-detail-name">{{ guild()!.name }}</h1>
       <p class="guild-detail-meta">
-        {{ guild()!.realm }} &middot; {{ guild()!.region | uppercase }} &middot; {{ guild()!.faction | titlecase }}
+        {{ guild()!.realm }} &middot; {{ guild()!.region | uppercase }} &middot;
+        {{ guild()!.faction | titlecase }}
       </p>
       @if (guild()!.membership_role) {
-        <p class="guild-detail-role">Your role: <span class="guild-detail-role-value">{{ guild()!.membership_role }}</span></p>
+        <p class="guild-detail-role">
+          Your role: <span class="guild-detail-role-value">{{ guild()!.membership_role }}</span>
+        </p>
       }
     </section>
 
@@ -51,8 +57,32 @@
     }
 
     @if (isApplicant()) {
-      <p class="guild-detail-empty">Your application is pending. A guild admin needs to approve you before you can see the roster.</p>
+      <p class="guild-detail-empty">
+        Your application is pending. A guild admin needs to approve you before you can see the
+        roster.
+      </p>
     } @else {
+      <section aria-label="Roster synchronization">
+        <h2 class="guild-detail-section-title">Roster synchronization</h2>
+        <p>
+          Roster characters and in-game guild ranks refresh automatically. Character ownership is
+          verified through Battle.net.
+        </p>
+        <rc-import-status [imports]="syncImports()" />
+        @if (syncError()) {
+          <p role="alert">{{ syncError() }}</p>
+        }
+        @if (isLeader()) {
+          <button
+            class="btn btn-ghost"
+            type="button"
+            (click)="refreshRoster()"
+            [disabled]="syncPending() || syncActive(syncImports())"
+          >
+            {{ syncPending() ? 'Refreshing…' : 'Refresh roster' }}
+          </button>
+        }
+      </section>
       <section class="guild-detail-members">
         <h2 class="guild-detail-section-title">Members</h2>
 
@@ -65,12 +95,19 @@
                 <img
                   class="guild-detail-member-avatar"
                   [src]="member.discord.avatar_url"
-                  [alt]="(member.discord.global_name ?? member.discord.username ?? 'Discord user') + ' avatar'"
+                  [alt]="
+                    (member.discord.global_name ?? member.discord.username ?? 'Discord user') +
+                    ' avatar'
+                  "
                 />
                 <div class="guild-detail-member-info">
-                  <span class="guild-detail-member-name">{{ member.discord.global_name ?? member.discord.username ?? 'Discord user' }}</span>
+                  <span class="guild-detail-member-name">{{
+                    member.discord.global_name ?? member.discord.username ?? 'Discord user'
+                  }}</span>
                   @if (member.discord.username) {
-                    <span class="guild-detail-member-handle">&commat;{{ member.discord.username }}</span>
+                    <span class="guild-detail-member-handle"
+                      >&commat;{{ member.discord.username }}</span
+                    >
                   }
                 </div>
                 <span class="guild-detail-member-role">{{ member.role }}</span>
@@ -109,8 +146,9 @@
       <section class="guild-detail-characters">
         <div class="guild-detail-section-header">
           <h2 class="guild-detail-section-title">Characters</h2>
-          <a class="btn btn-ghost btn--sm" [routerLink]="['/guilds', guild()!.id, 'compositions']">Compositions</a>
-          <button class="btn btn-primary btn--sm" type="button" (click)="onAddCharacter()">Add character</button>
+          <a class="btn btn-ghost btn--sm" [routerLink]="['/guilds', guild()!.id, 'compositions']"
+            >Compositions</a
+          >
         </div>
 
         <div class="guild-detail-version-tabs" role="tablist">
@@ -150,34 +188,55 @@
             <ul class="guild-detail-character-list">
               @for (character of group.characters; track character.id) {
                 <li class="guild-detail-character-item">
-                  <a class="guild-detail-character-row" [routerLink]="['/characters', character.id]">
-                    <img [src]="'assets/icons/' + characterIcon(character)" width="28" height="28" alt="" />
+                  <a
+                    class="guild-detail-character-row"
+                    [routerLink]="['/characters', character.id]"
+                  >
+                    <img
+                      [src]="'assets/icons/' + characterIcon(character)"
+                      width="28"
+                      height="28"
+                      alt=""
+                    />
                     <span class="guild-detail-character-class">{{ character.class }}</span>
-                    <span class="guild-detail-character-spec">{{ character.spec }}</span>
-                    <span class="guild-detail-character-name" [style.color]="'var(--class-' + character.class + ')'">{{ character.name }}</span>
+                    <span class="guild-detail-character-spec">{{
+                      character.spec || 'Spec not selected'
+                    }}</span>
+                    <span
+                      class="guild-detail-character-name"
+                      [style.color]="'var(--class-' + character.class + ')'"
+                      >{{ character.name }}</span
+                    >
                     <span class="guild-detail-character-rank">{{ character.rank }}</span>
                   </a>
-                  @if (isLeader()) {
-                    <select
-                      class="guild-detail-character-owner"
-                      [attr.aria-label]="'Owner of ' + character.name"
-                      (change)="onBindCharacter(character, $any($event.target).value)"
-                    >
-                      <option value="" [selected]="!character.user_id">
-                        Unbound{{ character.player_name ? ' (' + character.player_name + ')' : '' }}
-                      </option>
-                      @for (member of members(); track member.user_id) {
-                        <option [value]="member.user_id" [selected]="member.user_id === character.user_id">
-                          {{ memberName(member) }}
-                        </option>
-                      }
-                    </select>
-                  } @else if (characterPlayer(character); as player) {
+                  @if (characterPlayer(character); as player) {
                     <span class="guild-detail-character-player">{{ player }}</span>
                   }
+                  @if (character.guild_rank !== null && character.guild_rank !== undefined) {
+                    <span class="guild-detail-character-guild-rank"
+                      >In-game guild rank:
+                      {{ character.guild_rank_name || character.guild_rank! + 1 }}</span
+                    >
+                  }
+                  @if (character.can_release_owner) {
+                    <button
+                      class="btn btn-ghost btn--sm"
+                      type="button"
+                      [attr.aria-label]="'Release owner of ' + character.name"
+                      [disabled]="releasingCharacterId() !== null"
+                      (click)="onReleaseOwner(character)"
+                    >
+                      Release owner
+                    </button>
+                  }
                   @if (character.can_manage) {
-                    <button class="btn btn-ghost btn--sm" type="button" (click)="onEditCharacter(character)">Edit</button>
-                    <button class="btn btn-ghost btn--sm" type="button" (click)="onDeleteCharacter(character)">Remove</button>
+                    <button
+                      class="btn btn-ghost btn--sm"
+                      type="button"
+                      (click)="onEditCharacter(character)"
+                    >
+                      Edit
+                    </button>
                   }
                 </li>
               }

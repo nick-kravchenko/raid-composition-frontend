@@ -1,9 +1,15 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { BattleNetService, BattleNetSync, activeSync, battleNetError } from '../battlenet.service';
+import { ImportStatusComponent } from '../shared/import-status.component';
 import { TitleCasePipe, UpperCasePipe, isPlatformBrowser } from '@angular/common';
 import {
   Component,
   OnInit,
   PLATFORM_ID,
   computed,
+  effect,
+  untracked,
+  DestroyRef,
   inject,
   signal,
   ChangeDetectionStrategy,
@@ -20,7 +26,13 @@ import { CharacterFormComponent } from './character-form.component';
 @Component({
   selector: 'rc-guild-detail',
   standalone: true,
-  imports: [RouterLink, TitleCasePipe, UpperCasePipe, CharacterFormComponent],
+  imports: [
+    RouterLink,
+    TitleCasePipe,
+    UpperCasePipe,
+    CharacterFormComponent,
+    ImportStatusComponent,
+  ],
   templateUrl: './guild-detail.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './guild-detail.component.scss',
@@ -31,6 +43,31 @@ export class GuildDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly platformId = inject(PLATFORM_ID);
 
+  private readonly battleNet = inject(BattleNetService);
+  readonly authState = this.authService.state;
+  readonly syncImports = signal<BattleNetSync[]>([]);
+  readonly syncPending = signal(false);
+  readonly syncError = signal('');
+  readonly syncActive = activeSync;
+  private syncTimer: ReturnType<typeof setTimeout> | undefined;
+  private syncPolls = 0;
+  private generation = 0;
+  private syncRequest = 0;
+  private initialized = false;
+  private seenUser: string | null = null;
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.generation++;
+      clearTimeout(this.syncTimer);
+    });
+    effect(() => {
+      const id = this.currentUser()?.id ?? null;
+      if (this.initialized && id !== this.seenUser)
+        untracked(() => {
+          void this.ngOnInit();
+        });
+    });
+  }
   readonly currentUser = this.authService.currentUser;
 
   guild = signal<Guild | null>(null);
@@ -47,6 +84,7 @@ export class GuildDetailComponent implements OnInit {
   inviteCopied = signal(false);
   showCharacterForm = signal(false);
   editingCharacter = signal<Character | null>(null);
+  releasingCharacterId = signal<string | null>(null);
 
   isAdmin = computed(() => this.guild()?.membership_role === 'admin');
   isApplicant = computed(() => this.guild()?.membership_role === 'applicant');
@@ -74,10 +112,18 @@ export class GuildDetailComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    if (this.authService.currentUser() === null) {
-      this.unauthenticated.set(true);
-      return;
-    }
+    this.initialized = true;
+    this.seenUser = this.currentUser()?.id ?? null;
+    const generation = ++this.generation;
+    clearTimeout(this.syncTimer);
+    this.syncPolls = 0;
+    this.guild.set(null);
+    this.members.set([]);
+    this.characters.set([]);
+    this.syncImports.set([]);
+    this.loadError.set(null);
+    this.unauthenticated.set(this.authState().status === 'unauthenticated');
+    if (this.currentUser() === null) return;
 
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
@@ -102,11 +148,80 @@ export class GuildDetailComponent implements OnInit {
           ),
         ),
       );
+      if (generation !== this.generation) return;
       this.guild.set(guild);
       this.members.set(members);
       this.characters.set(characters);
+      if (guild.membership_role !== 'applicant') await this.loadSync(generation);
     } catch {
-      this.loadError.set('Failed to load guild. Please try again.');
+      if (generation === this.generation)
+        this.loadError.set('Failed to load guild. Please try again.');
+    }
+  }
+  private async loadSync(generation: number): Promise<void> {
+    const id = this.guild()?.id;
+    if (!id) return;
+    clearTimeout(this.syncTimer);
+    const request = ++this.syncRequest;
+    try {
+      const wasActive = activeSync(this.syncImports());
+      const { imports } = await firstValueFrom(this.battleNet.guildStatus(id));
+      if (generation !== this.generation || request !== this.syncRequest) return;
+      this.syncImports.set(imports);
+      this.syncError.set('');
+      if (wasActive && !activeSync(imports)) {
+        const guild = await firstValueFrom(this.guildService.getGuild(id));
+        if (generation !== this.generation || request !== this.syncRequest) return;
+        this.guild.set(guild);
+        if (guild.membership_role === 'applicant') {
+          this.members.set([]);
+          this.characters.set([]);
+          return;
+        }
+        const data = await firstValueFrom(
+          forkJoin({
+            members: this.guildService.listMembers(id),
+            characters: this.guildService.listCharacters(id),
+          }),
+        );
+        if (generation !== this.generation || request !== this.syncRequest) return;
+        this.members.set(data.members);
+        this.characters.set(data.characters);
+      }
+      if (activeSync(imports) && this.syncPolls++ < 60 && isPlatformBrowser(this.platformId))
+        this.syncTimer = setTimeout(() => void this.loadSync(generation), 5000);
+    } catch (error) {
+      if (generation === this.generation && request === this.syncRequest) {
+        if (error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status)) {
+          this.guild.set(null);
+          this.members.set([]);
+          this.characters.set([]);
+          this.syncImports.set([]);
+          this.loadError.set(
+            'Your guild access changed. Return to Guilds to see your current memberships.',
+          );
+        } else this.syncError.set(battleNetError(error));
+      }
+    }
+  }
+  async refreshRoster(): Promise<void> {
+    const id = this.guild()?.id;
+    if (!id || !this.isLeader() || this.syncPending()) return;
+    clearTimeout(this.syncTimer);
+    this.syncRequest++;
+    this.syncPending.set(true);
+    this.syncError.set('');
+    this.syncPolls = 0;
+    const generation = this.generation;
+    try {
+      const { imports } = await firstValueFrom(this.battleNet.syncGuild(id));
+      if (generation !== this.generation) return;
+      this.syncImports.set(imports);
+      await this.loadSync(generation);
+    } catch (error) {
+      if (generation === this.generation) this.syncError.set(battleNetError(error));
+    } finally {
+      if (generation === this.generation) this.syncPending.set(false);
     }
   }
 
@@ -143,16 +258,22 @@ export class GuildDetailComponent implements OnInit {
 
   async onRejectApplicant(member: GuildMember): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
-    if (!id || !window.confirm('Reject this applicant? Characters bound to them become unbound.')) {
+    if (
+      !id ||
+      !window.confirm('Reject this guild application? Verified Battle.net ownership is retained.')
+    ) {
       return;
     }
     this.actionError.set(null);
     try {
       await firstValueFrom(this.guildService.rejectApplicant(id, member.user_id));
       this.members.update((list) => list.filter((m) => m.user_id !== member.user_id));
-      this.characters.update((list) =>
-        list.map((c) => (c.user_id === member.user_id ? { ...c, user_id: null, owner: null } : c)),
-      );
+      // Verified owners are kept, so only the server knows which characters were released.
+      try {
+        this.characters.set(await firstValueFrom(this.guildService.listCharacters(id)));
+      } catch {
+        this.actionError.set('The applicant was rejected. Reload the page to update the roster.');
+      }
     } catch {
       this.actionError.set('Failed to reject the applicant. Please try again.');
     }
@@ -164,11 +285,6 @@ export class GuildDetailComponent implements OnInit {
     await navigator.clipboard.writeText(url);
     this.inviteCopied.set(true);
     setTimeout(() => this.inviteCopied.set(false), 2000);
-  }
-
-  onAddCharacter(): void {
-    this.editingCharacter.set(null);
-    this.showCharacterForm.set(true);
   }
 
   onEditCharacter(character: Character): void {
@@ -186,30 +302,37 @@ export class GuildDetailComponent implements OnInit {
     this.editingCharacter.set(null);
   }
 
+  async onReleaseOwner(character: Character): Promise<void> {
+    if (
+      this.releasingCharacterId() ||
+      !window.confirm(
+        `Release ${character.name} from its current owner? Only Battle.net can bind it again.`,
+      )
+    ) {
+      return;
+    }
+    const generation = this.generation;
+    this.actionError.set(null);
+    this.releasingCharacterId.set(character.id);
+    try {
+      const released = await firstValueFrom(this.guildService.releaseOwner(character.id));
+      if (generation !== this.generation) return;
+      this.characters.update((list) => list.map((c) => (c.id === released.id ? released : c)));
+    } catch (error) {
+      if (generation !== this.generation) return;
+      this.actionError.set(
+        error instanceof HttpErrorResponse && error.status === 409
+          ? 'Battle.net verified this owner, so the character cannot be released.'
+          : 'Failed to release the character. Please try again.',
+      );
+    } finally {
+      this.releasingCharacterId.set(null);
+    }
+  }
+
   onCharacterFormCancelled(): void {
     this.showCharacterForm.set(false);
     this.editingCharacter.set(null);
-  }
-
-  async onDeleteCharacter(character: Character): Promise<void> {
-    if (!window.confirm(`Remove ${character.name} from the roster?`)) return;
-    this.actionError.set(null);
-    try {
-      await firstValueFrom(this.guildService.deleteCharacter(character.id));
-      this.characters.update((list) => list.filter((c) => c.id !== character.id));
-    } catch {
-      this.actionError.set('Failed to remove the character. Please try again.');
-    }
-  }
-
-  async onBindCharacter(character: Character, userId: string): Promise<void> {
-    this.actionError.set(null);
-    try {
-      const bound = await firstValueFrom(this.guildService.bindCharacter(character.id, userId || null));
-      this.characters.update((list) => list.map((c) => (c.id === bound.id ? bound : c)));
-    } catch {
-      this.actionError.set(`Failed to update the owner of ${character.name}.`);
-    }
   }
 
   memberName(member: GuildMember): string {

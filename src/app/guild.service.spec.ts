@@ -69,19 +69,6 @@ describe('GuildService', () => {
     await expect(result).resolves.toEqual([stubGuild]);
   });
 
-  it('createGuild: POST /guilds with credentials and payload, returns unwrapped guild', async () => {
-    const payload = { name: 'The Mighty', realm: 'Silvermoon', region: 'eu' as const, faction: 'alliance' as const };
-    const result = firstValueFrom(service.createGuild(payload));
-
-    const req = http.expectOne(`${API}/guilds`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.withCredentials).toBe(true);
-    expect(req.request.body).toEqual(payload);
-    req.flush({ guild: stubGuild });
-
-    await expect(result).resolves.toEqual(stubGuild);
-  });
-
   it('getGuild: GET /guilds/:id with credentials, returns unwrapped guild', async () => {
     const result = firstValueFrom(service.getGuild('guild-1'));
 
