@@ -3,6 +3,7 @@ import { DiscordCallbackComponent } from './auth/discord-callback.component';
 import { LayoutComponent } from './layout/layout.component';
 import { HomeComponent } from './pages/home/home.component';
 import { StyleDemoComponent } from './pages/style-demo/style-demo.component';
+import type { CompositionEditorComponent } from './compositions/composition-editor.component';
 
 export const routes: Routes = [
   {
@@ -39,7 +40,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'guilds/:id/compositions/:compositionId/assignments',
+        loadComponent: () =>
+          import('./assignments/assignments.component').then((m) => m.AssignmentsComponent),
+      },
+      {
         path: 'guilds/:id/compositions/:compositionId',
+        canDeactivate: [(editor: CompositionEditorComponent | null) => editor?.flush() ?? true],
         loadComponent: () =>
           import('./compositions/composition-editor.component').then(
             (m) => m.CompositionEditorComponent,

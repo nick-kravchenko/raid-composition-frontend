@@ -37,6 +37,11 @@
           }
         </span>
       }
+      <a
+        class="btn btn-cta editor-assignments"
+        [routerLink]="['/guilds', guildId, 'compositions', composition()!.id, 'assignments']"
+        >Assignments</a
+      >
     </header>
 
     @if (saveError()) {

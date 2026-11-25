@@ -159,6 +159,10 @@ In-game guild ranks set site roles on every complete roster refresh: the two hig
 
 Admin sees **Promote to Raider** / **Promote to Officer** buttons next to each applicant. Calls `PATCH /api/v1/guilds/:id/members/:user_id`.
 
+## Assignments
+
+`/guilds/:id/compositions/:compositionId/assignments` shows who does what, worked out from the composition's groups, classes, specs and roles. Nothing is stored: change the composition and the assignments follow. Raid-wide duties cover both games; boss plans cover Gruul and Magtheridon, Serpentshrine Cavern, Tempest Keep, Mount Hyjal and Black Temple. Notes are copied for the MRT addon.
+
 ## Project Structure
 
 ```
@@ -168,6 +172,7 @@ src/
 │   ├── guild.service.ts     # guild API client (GuildService)
 │   ├── csrf.interceptor.ts  # attaches X-CSRF-Token to mutating requests
 │   ├── guilds/              # /guilds and /guilds/:id components
+│   ├── assignments/         # raid and boss duties derived from a composition
 │   ├── guild-invites/       # /guild-invites/:code accept component
 │   ├── layout/              # shell layout with header/footer
 │   └── pages/

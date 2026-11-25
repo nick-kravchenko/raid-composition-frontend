@@ -114,6 +114,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   private revision = 0;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private saving = false;
+  private inFlight: Promise<void> = Promise.resolve();
   private dirty = false;
   private destroyed = false;
 
@@ -152,6 +153,17 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
       this.saveTimer = null;
       void this.save();
     }
+  }
+
+  /** Lets the page be left once the last change is stored, so the next page sees it. */
+  async flush(): Promise<true> {
+    await this.inFlight;
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+      await this.save();
+    }
+    return true;
   }
 
   async load(): Promise<void> {
@@ -367,8 +379,12 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
     }, AUTOSAVE_DELAY_MS);
   }
 
-  private async save(): Promise<void> {
-    if (this.saving) return;
+  private save(): Promise<void> {
+    if (!this.saving) this.inFlight = this.send();
+    return this.inFlight;
+  }
+
+  private async send(): Promise<void> {
     this.saving = true;
     this.dirty = false;
     this.saveStatus.set('saving');
@@ -391,7 +407,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
     }
     // Changes made while the request was in flight.
     if (this.dirty && !this.saveTimer && !this.destroyed && this.saveStatus() === 'unsaved') {
-      void this.save();
+      await this.save();
     }
   }
 

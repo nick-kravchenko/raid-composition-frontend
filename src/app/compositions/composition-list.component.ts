@@ -85,6 +85,11 @@ import { CompositionService } from './composition.service';
                     {{ composition.raids.length === 1 ? 'raid' : 'raids' }}
                   </span>
                 </a>
+                <a
+                  class="btn btn-ghost btn--sm"
+                  [routerLink]="['/guilds', guildId, 'compositions', composition.id, 'assignments']"
+                  >Assignments</a
+                >
                 @if (canEdit()) {
                   <button
                     class="btn btn-ghost btn--sm"
@@ -135,7 +140,7 @@ import { CompositionService } from './composition.service';
     .compositions-list li:hover {
       background: rgba(48, 54, 61, 0.92);
     }
-    .compositions-list a {
+    .compositions-list a:first-child {
       display: grid;
       flex: 1;
       gap: 2px;

@@ -2,7 +2,7 @@ import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { Character, Composition, Guild, GuildRole } from '../guild.models';
@@ -148,6 +148,34 @@ describe('CompositionEditorComponent', () => {
     component.onSlotClick('b');
     await vi.advanceTimersByTimeAsync(600);
     expect(compositionService.update.mock.calls[1][2].revision).toBe(5);
+  });
+
+  it('stores the last change before the page is left', async () => {
+    await setup('officer');
+    const responses = [new Subject<Composition>(), new Subject<Composition>()];
+    compositionService.update.mockReturnValueOnce(responses[0]).mockReturnValueOnce(responses[1]);
+
+    component.onRosterClick('b');
+    await vi.advanceTimersByTimeAsync(600);
+    component.onTitleChange(0, 'Team B');
+    let left = false;
+    void component.flush().then(() => (left = true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(left).toBe(false);
+
+    responses[0].next({ ...composition, revision: 5 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(left).toBe(false);
+    expect(compositionService.update.mock.calls[1][2]).toMatchObject({
+      revision: 5,
+      raids: [{ title: 'Team B' }],
+    });
+
+    responses[1].next({ ...composition, revision: 6 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(left).toBe(true);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(compositionService.update).toHaveBeenCalledTimes(2);
   });
 
   it('stops saving and offers a reload when someone else changed it', async () => {

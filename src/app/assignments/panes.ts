@@ -1,0 +1,56 @@
+import { GameVersion } from '../guild.models';
+import { blackTemplePane } from './black-temple';
+import { hyjalPane } from './hyjal';
+import { IconName, Pane, RaidRoster } from './assignment.models';
+import { raidWidePane } from './raid-wide';
+import { sscPane } from './ssc';
+import { t4Pane } from './t4';
+import { tkPane } from './tk';
+
+export interface PaneOption {
+  key: string;
+  label: string;
+  icon: IconName;
+  /** Boss plans exist for The Burning Crusade only. */
+  games: GameVersion[];
+  build: (raid: RaidRoster) => Pane;
+}
+
+export const PANES: PaneOption[] = [
+  {
+    key: 'raid-wide',
+    label: 'Raid wide',
+    icon: 'raidWide',
+    games: ['classicann', 'forever'],
+    build: raidWidePane,
+  },
+  {
+    key: 't4',
+    label: 'Gruul & Magtheridon',
+    icon: 'magtheridon',
+    games: ['classicann'],
+    build: t4Pane,
+  },
+  {
+    key: 'ssc',
+    label: 'Serpentshrine Cavern',
+    icon: 'ladyVashj',
+    games: ['classicann'],
+    build: sscPane,
+  },
+  { key: 'tk', label: 'Tempest Keep', icon: 'tempestKeep', games: ['classicann'], build: tkPane },
+  {
+    key: 'hyjal',
+    label: 'Mount Hyjal',
+    icon: 'archimonde',
+    games: ['classicann'],
+    build: hyjalPane,
+  },
+  {
+    key: 'bt',
+    label: 'Black Temple',
+    icon: 'leotheras',
+    games: ['classicann'],
+    build: blackTemplePane,
+  },
+];
