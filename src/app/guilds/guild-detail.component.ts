@@ -28,6 +28,7 @@ import { CHARACTER_ROLES, GAME_VERSIONS, specIcon } from '../game-data';
 import { Character, GameVersion, Guild, GuildMember } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { CharacterFormComponent } from './character-form.component';
+import { RankMappingComponent } from './rank-mapping.component';
 
 @Component({
   selector: 'rc-guild-detail',
@@ -39,6 +40,7 @@ import { CharacterFormComponent } from './character-form.component';
     UpperCasePipe,
     CharacterFormComponent,
     ImportStatusComponent,
+    RankMappingComponent,
   ],
   templateUrl: './guild-detail.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -373,6 +375,24 @@ export class GuildDetailComponent implements OnInit {
 
   memberName(member: GuildMember): string {
     return member.discord.global_name ?? member.discord.username ?? 'Discord user';
+  }
+
+  async onRanksChanged(): Promise<void> {
+    const id = this.guild()?.id;
+    if (!id) return;
+    const generation = this.generation;
+    try {
+      const characters = await firstValueFrom(this.guildService.listCharacters(id));
+      if (generation === this.generation) this.characters.set(characters);
+    } catch {
+      if (generation === this.generation)
+        this.actionError.set('The mapping was saved. Reload the page to update the roster.');
+    }
+  }
+
+  rankTitle(character: Character): string {
+    const label = character.rank === 'main' ? 'Main' : 'Alt';
+    return character.rank_override ? `${label} (set by hand)` : label;
   }
 
   versionCount(version: GameVersion): number {

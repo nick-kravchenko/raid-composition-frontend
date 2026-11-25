@@ -109,7 +109,8 @@
                         <span class="tile-name" [style.color]="classColor(character.class)">
                           <span
                             class="tile-rank tile-rank--{{ character.rank }}"
-                            [title]="character.rank | titlecase"
+                            [class.tile-rank--override]="character.rank_override"
+                            [title]="rankTitle(character)"
                           ></span
                           ><span class="rc-sr">{{ character.rank }}</span
                           ><span class="tile-ellipsis">{{ character.name }}</span>
@@ -273,6 +274,14 @@
               Characters and in-game ranks update from Battle.net automatically.
             </p>
           </section>
+
+          @if (isLeader() && syncImports().length > 0) {
+            <rc-rank-mapping
+              [guildId]="guild()!.id"
+              [gameVersion]="gameVersion()"
+              (changed)="onRanksChanged()"
+            />
+          }
 
           @if (isAdmin()) {
             <section class="rc-panel" aria-labelledby="invite-title">

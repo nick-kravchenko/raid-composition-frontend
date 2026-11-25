@@ -22,6 +22,8 @@ describe('Character preference form', () => {
       spec: '',
       role: 'unknown',
       rank: 'alt',
+      rank_override: null,
+      automatic_rank: 'main',
       created_at: '',
       updated_at: '',
       deleted_at: null,
@@ -40,6 +42,8 @@ describe('Character preference form', () => {
     expect(labels).toEqual(['Spec', 'Role', 'Main / alt', 'Player name (until bound)']);
     expect(fixture.nativeElement.textContent).toContain('First Last');
     expect(fixture.nativeElement.textContent).toContain('Unknown');
+    expect(fixture.componentInstance.rank()).toBe('auto');
+    expect(fixture.nativeElement.textContent).toContain('Automatic (Main)');
     fixture.componentInstance.rank.set('main');
     await fixture.componentInstance.onSubmit();
     expect(update).toHaveBeenCalledExactlyOnceWith('character', {

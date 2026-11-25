@@ -77,7 +77,10 @@ export interface Character {
   race: string;
   spec: string;
   role: CharacterRole;
+  /** Effective rank: the override, or the automatic rank. */
   rank: CharacterRank;
+  rank_override?: CharacterRank | null;
+  automatic_rank?: CharacterRank;
   guild_rank?: number | null;
   guild_rank_name?: string | null;
   created_at: string;
@@ -88,8 +91,18 @@ export interface Character {
 export interface CharacterPreferences {
   spec: string;
   role: CharacterRole;
-  rank: CharacterRank;
+  /** `auto` follows the guild's in-game rank mapping. */
+  rank: CharacterRank | 'auto';
   player_name: string | null;
+}
+
+export interface GuildRank {
+  game_version: GameVersion;
+  guild_rank: number;
+  guild_rank_name: string | null;
+  character_rank: CharacterRank | null;
+  character_count: number;
+  examples: string[];
 }
 
 export interface CompositionRaid {

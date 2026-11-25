@@ -7,6 +7,9 @@ import { API_BASE } from './app.tokens';
 import {
   Character,
   CharacterPreferences,
+  CharacterRank,
+  GameVersion,
+  GuildRank,
   CharactersResponse,
   Guild,
   GuildInvite,
@@ -61,6 +64,29 @@ export class GuildService {
         withCredentials: true,
       })
       .pipe(map((res) => res.character));
+  }
+
+  listRanks(guildId: string): Observable<GuildRank[]> {
+    return this.http
+      .get<{ ranks: GuildRank[] }>(`${this.apiBase}/guilds/${guildId}/rank-mappings`, {
+        withCredentials: true,
+      })
+      .pipe(map((res) => res.ranks));
+  }
+
+  /** Replaces the mapping of one game. */
+  saveRanks(
+    guildId: string,
+    gameVersion: GameVersion,
+    mappings: { guild_rank: number; character_rank: CharacterRank }[],
+  ): Observable<GuildRank[]> {
+    return this.http
+      .put<{ ranks: GuildRank[] }>(
+        `${this.apiBase}/guilds/${guildId}/rank-mappings`,
+        { game_version: gameVersion, mappings },
+        { withCredentials: true },
+      )
+      .pipe(map((res) => res.ranks));
   }
 
   rejectApplicant(guildId: string, userId: string): Observable<void> {

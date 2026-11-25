@@ -58,6 +58,9 @@ import { GuildService } from '../guild.service';
         <label>
           Main / alt
           <select [value]="rank()" (change)="rank.set($any($event.target).value)">
+            <option value="auto" [selected]="rank() === 'auto'">
+              Automatic ({{ character().automatic_rank ?? 'alt' | titlecase }})
+            </option>
             <option value="main" [selected]="rank() === 'main'">Main</option>
             <option value="alt" [selected]="rank() === 'alt'">Alt</option>
           </select>
@@ -121,7 +124,7 @@ export class CharacterFormComponent implements OnInit {
 
   readonly spec = signal('');
   readonly role = signal<CharacterRole>('unknown');
-  readonly rank = signal<CharacterRank>('main');
+  readonly rank = signal<CharacterRank | 'auto'>('auto');
   readonly playerName = signal('');
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
@@ -134,7 +137,7 @@ export class CharacterFormComponent implements OnInit {
     const character = this.character();
     this.spec.set(character.spec);
     this.role.set(character.role);
-    this.rank.set(character.rank);
+    this.rank.set(character.rank_override ?? 'auto');
     this.playerName.set(character.player_name ?? '');
   }
 
