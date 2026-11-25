@@ -2,7 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { API_BASE } from './app.tokens';
-import { BattleNetService } from './battlenet.service';
+import { BattleNetService, realmLabel } from './battlenet.service';
+describe('realmLabel', () => {
+  it('reads realm slugs as names and leaves display names alone', () => {
+    expect(realmLabel('wild-growth')).toBe('Wild Growth');
+    expect(realmLabel('spineshatter')).toBe('Spineshatter');
+    expect(realmLabel("Dragon's Call")).toBe("Dragon's Call");
+  });
+});
+
 describe('BattleNetService', () => {
   let service: BattleNetService;
   let http: HttpTestingController;

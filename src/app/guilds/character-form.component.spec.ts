@@ -32,21 +32,14 @@ describe('Character preference form', () => {
       providers: [{ provide: GuildService, useValue: { updateCharacter: update } }],
     }).compileComponents();
     const fixture = TestBed.createComponent(CharacterFormComponent);
-    fixture.componentRef.setInput('guildId', 'guild');
-    fixture.componentRef.setInput('gameVersion', 'forever');
     fixture.componentRef.setInput('character', character);
     fixture.detectChanges();
     const labels = Array.from(
       fixture.nativeElement.querySelectorAll('label') as NodeListOf<HTMLLabelElement>,
-    );
-    for (const name of ['Name', 'Region', 'Server', 'Class', 'Race']) {
-      const label = labels.find((l) => l.textContent?.trim().startsWith(name));
-      expect(
-        label?.querySelector<HTMLInputElement | HTMLSelectElement>('input,select')?.disabled,
-      ).toBe(true);
-    }
+    ).map((label) => label.firstChild?.textContent?.trim());
+    expect(labels).toEqual(['Spec', 'Role', 'Main / alt', 'Player name (until bound)']);
+    expect(fixture.nativeElement.textContent).toContain('First Last');
     expect(fixture.nativeElement.textContent).toContain('Unknown');
-    expect(fixture.componentInstance.isValid()).toBe(true);
     fixture.componentInstance.rank.set('main');
     await fixture.componentInstance.onSubmit();
     expect(update).toHaveBeenCalledExactlyOnceWith('character', {

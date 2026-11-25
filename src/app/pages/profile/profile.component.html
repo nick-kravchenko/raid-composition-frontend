@@ -1,11 +1,14 @@
-<section class="profile container" aria-labelledby="profile-title">
-  <h1 id="profile-title">Your profile</h1>
+<section class="profile" aria-labelledby="profile-title">
+  <header>
+    <p class="rc-eyebrow">Account</p>
+    <h1 id="profile-title" class="rc-title">Your profile</h1>
+  </header>
   @switch (state().status) {
     @case ('loading') {
-      <p role="status">Loading your profile…</p>
+      <p class="rc-muted" role="status">Loading your profile…</p>
     }
     @case ('error') {
-      <div class="panel">
+      <div class="rc-panel prompt">
         <p>Unable to load your profile.</p>
         <button class="btn btn-primary" type="button" (click)="retry()" [disabled]="pending()">
           Try again
@@ -13,17 +16,17 @@
       </div>
     }
     @case ('unauthenticated') {
-      <div class="panel">
-        <h2>Sign in to view your profile</h2>
-        <p>Use your Discord account to get started.</p>
-        <button class="btn btn-primary" type="button" (click)="signIn()" [disabled]="pending()">
+      <div class="rc-panel prompt">
+        <h2 class="rc-heading">Sign in to view your profile</h2>
+        <p class="rc-muted">Use your Discord account to get started.</p>
+        <button class="btn btn-cta" type="button" (click)="signIn()" [disabled]="pending()">
           {{ pending() ? 'Connecting…' : 'Sign in with Discord' }}
         </button>
       </div>
     }
     @case ('authenticated') {
       @if (user(); as currentUser) {
-        <div class="panel identity">
+        <div class="rc-panel identity">
           @if (!avatarFailed() && currentUser.discord.avatar_url) {
             <img
               class="avatar"
@@ -40,7 +43,7 @@
             >
           }
           <div class="identity-details">
-            <h2>{{ displayName() }}</h2>
+            <h2 class="rc-title">{{ displayName() }}</h2>
             <dl>
               <div>
                 <dt>Discord username</dt>
@@ -53,84 +56,113 @@
             </dl>
           </div>
         </div>
-        <section class="panel" aria-labelledby="connections-title">
-          <h2 id="connections-title">Connected accounts</h2>
-          <p>
-            Connect Battle.net to import your EU characters from TBC Anniversary and WoW Forever.
-          </p>
-          @if (connectionLoading() && !connection()) {
-            <p role="status">Loading Battle.net connection…</p>
-          }
-          @if (connectionError()) {
-            <p role="alert">{{ connectionError() }}</p>
-            <button
-              type="button"
-              class="btn btn-ghost"
-              (click)="reloadConnection()"
-              [disabled]="connectionLoading()"
-            >
-              Retry connection status
-            </button>
-          }
-          @if (connection(); as bnet) {
-            @if (bnet.connected) {
-              <p>Connected as {{ bnet.battletag || 'Battle.net player' }}.</p>
-              @if (bnet.reconnect_required) {
-                <p role="alert">Reconnect Battle.net to continue importing your characters.</p>
-              }
-              <rc-import-status [imports]="bnet.imports" />
-              <button
-                type="button"
-                class="btn btn-ghost"
-                (click)="refreshCharacters()"
-                [disabled]="pending() || connectionLoading() || bnet.reconnect_required"
-              >
-                Refresh characters
-              </button>
-              <p>Characters and imported guild rosters refresh automatically.</p>
-            }
-          }
-          <div class="connections">
-            <button
-              class="btn connection-button connection-button--battlenet"
-              type="button"
-              (click)="connect('Battle.net')"
-              [disabled]="pending()"
-            >
+        <section class="connections" aria-labelledby="connections-title">
+          <h2 id="connections-title" class="rc-heading">Connected accounts</h2>
+          <article class="rc-panel connection connection--battlenet">
+            <div class="connection-head">
               <img
                 class="connection-logo"
                 src="https://cdn.simpleicons.org/battledotnet/148EFF"
                 alt=""
-                width="24"
-                height="24"
+                width="36"
+                height="36"
                 referrerpolicy="no-referrer"
               />
-              <span>{{
-                connection()?.connected ? 'Reconnect Battle.net' : 'Connect Battle.net'
-              }}</span>
-            </button>
-            <button
-              class="btn connection-button connection-button--warcraftlogs"
-              type="button"
-              (click)="connect('Warcraft Logs')"
-            >
+              <div class="connection-text">
+                <h3>Battle.net</h3>
+                @if (connection()?.connected) {
+                  <p class="rc-muted connection-state">
+                    <span
+                      class="rc-dot"
+                      [class.rc-dot--ok]="!connection()!.reconnect_required"
+                      [class.rc-dot--error]="connection()!.reconnect_required"
+                    ></span>
+                    Connected as {{ connection()!.battletag || 'Battle.net player' }}
+                  </p>
+                } @else if (connectionLoading()) {
+                  <p class="rc-muted" role="status">Loading Battle.net connection…</p>
+                } @else {
+                  <p class="rc-muted">
+                    Import your EU characters from TBC Anniversary and WoW Forever.
+                  </p>
+                }
+              </div>
+              <div class="connection-actions">
+                @if (connection()?.connected) {
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    (click)="refreshCharacters()"
+                    [disabled]="
+                      pending() || connectionLoading() || connection()!.reconnect_required
+                    "
+                  >
+                    Refresh characters
+                  </button>
+                }
+                <button
+                  class="btn"
+                  [class.btn-ghost]="connection()?.connected && !connection()!.reconnect_required"
+                  [class.btn-cta]="!connection()?.connected || connection()!.reconnect_required"
+                  type="button"
+                  (click)="connect('Battle.net')"
+                  [disabled]="pending()"
+                >
+                  {{ connection()?.connected ? 'Reconnect Battle.net' : 'Connect Battle.net' }}
+                </button>
+              </div>
+            </div>
+            @if (connectionError()) {
+              <div class="rc-notice rc-notice--error rc-bar">
+                <p role="alert">{{ connectionError() }}</p>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn--sm"
+                  (click)="reloadConnection()"
+                  [disabled]="connectionLoading()"
+                >
+                  Retry connection status
+                </button>
+              </div>
+            }
+            @if (connection(); as bnet) {
+              @if (bnet.connected) {
+                @if (bnet.reconnect_required) {
+                  <p class="rc-notice rc-notice--error" role="alert">
+                    Reconnect Battle.net to continue importing your characters.
+                  </p>
+                }
+                <rc-import-status [imports]="bnet.imports" />
+                <p class="rc-muted">Characters and imported guild rosters refresh automatically.</p>
+              }
+            }
+          </article>
+          <article class="rc-panel connection connection--warcraftlogs">
+            <div class="connection-head">
               <img
                 class="connection-logo"
                 src="https://pbs.twimg.com/profile_images/1550453257947979784/U9D70T0S.jpg"
                 alt=""
-                width="24"
-                height="24"
+                width="36"
+                height="36"
                 referrerpolicy="no-referrer"
               />
-              <span>Connect Warcraft Logs</span>
-            </button>
-          </div>
-          <p class="feedback" role="status">{{ feedback() }}</p>
+              <div class="connection-text">
+                <h3>Warcraft Logs</h3>
+                <p class="rc-muted" role="status">{{ feedback() || 'Not available yet.' }}</p>
+              </div>
+              <div class="connection-actions">
+                <button class="btn btn-ghost" type="button" (click)="connect('Warcraft Logs')">
+                  Connect Warcraft Logs
+                </button>
+              </div>
+            </div>
+          </article>
         </section>
       }
     }
   }
   @if (actionError()) {
-    <p role="alert">{{ actionError() }}</p>
+    <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
   }
 </section>

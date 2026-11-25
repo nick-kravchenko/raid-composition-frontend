@@ -1,7 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { BattleNetService, BattleNetSync, activeSync, battleNetError } from '../battlenet.service';
+import {
+  BattleNetService,
+  BattleNetSync,
+  activeSync,
+  battleNetError,
+  realmLabel,
+} from '../battlenet.service';
 import { ImportStatusComponent } from '../shared/import-status.component';
-import { TitleCasePipe, UpperCasePipe, isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, TitleCasePipe, UpperCasePipe, isPlatformBrowser } from '@angular/common';
 import {
   Component,
   OnInit,
@@ -18,7 +24,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { GAME_VERSIONS, specIcon } from '../game-data';
+import { CHARACTER_ROLES, GAME_VERSIONS, specIcon } from '../game-data';
 import { Character, GameVersion, Guild, GuildMember } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { CharacterFormComponent } from './character-form.component';
@@ -27,6 +33,7 @@ import { CharacterFormComponent } from './character-form.component';
   selector: 'rc-guild-detail',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     TitleCasePipe,
     UpperCasePipe,
@@ -49,6 +56,7 @@ export class GuildDetailComponent implements OnInit {
   readonly syncPending = signal(false);
   readonly syncError = signal('');
   readonly syncActive = activeSync;
+  readonly realmLabel = realmLabel;
   private syncTimer: ReturnType<typeof setTimeout> | undefined;
   private syncPolls = 0;
   private generation = 0;
@@ -85,6 +93,7 @@ export class GuildDetailComponent implements OnInit {
   showCharacterForm = signal(false);
   editingCharacter = signal<Character | null>(null);
   releasingCharacterId = signal<string | null>(null);
+  search = signal('');
 
   isAdmin = computed(() => this.guild()?.membership_role === 'admin');
   isApplicant = computed(() => this.guild()?.membership_role === 'applicant');
@@ -95,9 +104,30 @@ export class GuildDetailComponent implements OnInit {
   // After rotating, show the new URL; otherwise fall back to the guild's existing invite_url.
   displayInviteUrl = computed(() => this.inviteUrl() ?? (this.guild()?.invite_url || null));
 
+  applicants = computed(() => this.members().filter((m) => m.role === 'applicant'));
+  /** Admins handle applicants in their own panel. */
+  listedMembers = computed(() =>
+    this.isAdmin() ? this.members().filter((m) => m.role !== 'applicant') : this.members(),
+  );
+
+  private readonly versionCharacters = computed(() =>
+    this.characters().filter((c) => c.game_version === this.gameVersion()),
+  );
+  roleCounts = computed(() =>
+    [...CHARACTER_ROLES, { value: 'unknown' as const, label: 'No role' }]
+      .map(({ value, label }) => ({
+        label,
+        count: this.versionCharacters().filter((c) => c.role === value).length,
+      }))
+      .filter((item) => item.count > 0),
+  );
+
   groupedByClass = computed(() => {
+    const term = this.search().trim().toLowerCase();
     const map = new Map<string, Character[]>();
-    for (const c of this.characters().filter((c) => c.game_version === this.gameVersion())) {
+    for (const c of this.versionCharacters()) {
+      const text = `${c.name} ${c.spec} ${this.characterPlayer(c) ?? ''}`.toLowerCase();
+      if (term && !text.includes(term)) continue;
       const key = c.class;
       const group = map.get(key) ?? [];
       group.push(c);
@@ -107,7 +137,9 @@ export class GuildDetailComponent implements OnInit {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([className, chars]) => ({
         className,
-        characters: [...chars].sort((a, b) => a.spec.localeCompare(b.spec)),
+        characters: [...chars].sort(
+          (a, b) => a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name),
+        ),
       }));
   });
 
@@ -152,6 +184,9 @@ export class GuildDetailComponent implements OnInit {
       this.guild.set(guild);
       this.members.set(members);
       this.characters.set(characters);
+      // Open the game this guild actually plays.
+      if (characters.length > 0 && this.versionCount(this.gameVersion()) === 0)
+        this.gameVersion.set(characters[0].game_version);
       if (guild.membership_role !== 'applicant') await this.loadSync(generation);
     } catch {
       if (generation === this.generation)
@@ -288,6 +323,7 @@ export class GuildDetailComponent implements OnInit {
   }
 
   onEditCharacter(character: Character): void {
+    if (this.editingCharacter()?.id === character.id) return this.onCharacterFormCancelled();
     this.editingCharacter.set(character);
     this.showCharacterForm.set(true);
   }
@@ -337,6 +373,14 @@ export class GuildDetailComponent implements OnInit {
 
   memberName(member: GuildMember): string {
     return member.discord.global_name ?? member.discord.username ?? 'Discord user';
+  }
+
+  versionCount(version: GameVersion): number {
+    return this.characters().filter((c) => c.game_version === version).length;
+  }
+
+  classColor(className: string): string {
+    return `var(--class-${className.toLowerCase()}, var(--text-primary))`;
   }
 
   characterIcon(character: Character): string {

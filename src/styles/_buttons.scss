@@ -5,7 +5,7 @@
   gap: 6px;
   height: 36px;
   padding: 0 16px;
-  border-radius: 2px;
+  border-radius: 4px;
   border: 1px solid transparent;
   font-size: var(--text-sm);
   font-weight: var(--fw-bold);
@@ -56,6 +56,16 @@
     border-color: var(--accent-hover);
     color: var(--accent-hover);
   }
+  &:active { opacity: 0.85; }
+}
+
+// ─── Call to action ────────────────────────────────────────────────────────
+
+.btn-cta {
+  background-color: var(--accent);
+  color: #17191c;
+
+  &:hover  { background-color: #ffd04a; }
   &:active { opacity: 0.85; }
 }
 

@@ -19,38 +19,40 @@ import { CompositionService } from './composition.service';
   selector: 'rc-composition-list',
   imports: [RouterLink],
   template: `
-    <div class="container compositions-page">
-      <a class="compositions-back" [routerLink]="['/guilds', guildId]">&larr; Back to guild</a>
+    <div class="compositions-page">
+      <a class="rc-link" [routerLink]="['/guilds', guildId]">&larr; Back to guild</a>
 
       @if (unauthenticated()) {
         <p>Please sign in to view compositions.</p>
       } @else if (loadError()) {
-        <p class="compositions-error">{{ loadError() }}</p>
+        <p class="rc-notice rc-notice--error">{{ loadError() }}</p>
       } @else if (guild(); as g) {
-        <h1>{{ g.name }} compositions</h1>
+        <div class="rc-bar">
+          <header>
+            <p class="rc-eyebrow">{{ g.name }}</p>
+            <h1 class="rc-title">Compositions</h1>
+          </header>
 
-        <div class="compositions-tabs" role="tablist">
-          @for (version of versions; track version.value) {
-            <button
-              type="button"
-              role="tab"
-              class="btn btn--sm"
-              [class.btn-primary]="gameVersion() === version.value"
-              [class.btn-ghost]="gameVersion() !== version.value"
-              [attr.aria-selected]="gameVersion() === version.value"
-              (click)="gameVersion.set(version.value)"
-            >
-              {{ version.label }}
-            </button>
-          }
+          <div class="rc-tabs" role="tablist" aria-label="Game version">
+            @for (version of versions; track version.value) {
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="gameVersion() === version.value"
+                (click)="gameVersion.set(version.value)"
+              >
+                {{ version.label }}
+              </button>
+            }
+          </div>
         </div>
 
         @if (actionError()) {
-          <p class="compositions-error">{{ actionError() }}</p>
+          <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
         }
 
         @if (canEdit()) {
-          <form class="compositions-create" (submit)="$event.preventDefault(); onCreate()">
+          <form class="rc-panel compositions-create" (submit)="$event.preventDefault(); onCreate()">
             <input
               type="text"
               placeholder="Composition name"
@@ -68,21 +70,21 @@ import { CompositionService } from './composition.service';
                 <option [value]="size" [selected]="size === raidSize()">{{ size }} man</option>
               }
             </select>
-            <button class="btn btn-primary" type="submit" [disabled]="creating() || !name().trim()">
+            <button class="btn btn-cta" type="submit" [disabled]="creating() || !name().trim()">
               Create
             </button>
           </form>
         }
 
         @if (visible().length === 0) {
-          <p class="compositions-empty">No compositions for this game version yet.</p>
+          <p class="rc-muted">No compositions for this game version yet.</p>
         } @else {
           <ul class="compositions-list">
             @for (composition of visible(); track composition.id) {
               <li>
                 <a [routerLink]="['/guilds', guildId, 'compositions', composition.id]">
                   <span class="compositions-name">{{ composition.name }}</span>
-                  <span class="compositions-meta">
+                  <span class="rc-muted">
                     {{ composition.raid_size }} man &middot; {{ composition.raids.length }}
                     {{ composition.raids.length === 1 ? 'raid' : 'raids' }}
                   </span>
@@ -105,62 +107,52 @@ import { CompositionService } from './composition.service';
   `,
   styles: `
     .compositions-page {
-      padding: 16px 0;
+      display: grid;
+      gap: 16px;
+      padding: 12px;
     }
-    .compositions-back {
-      display: inline-block;
-      margin-bottom: 24px;
-      color: var(--accent);
-      font-size: var(--text-sm);
+    .rc-link {
+      justify-self: start;
     }
-    h1 {
-      margin-bottom: 24px;
-      color: var(--text-primary);
-      font-size: var(--text-3xl);
-    }
-    .compositions-tabs,
     .compositions-create {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 130px auto;
+      gap: 10px;
     }
-    .compositions-error {
-      margin-bottom: 16px;
-      color: var(--state-error);
-      font-size: var(--text-sm);
-    }
-    .compositions-empty,
-    .compositions-meta {
-      color: var(--text-secondary);
-      font-size: var(--text-sm);
+    @media (max-width: 560px) {
+      .compositions-create {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
     .compositions-list {
       display: grid;
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      gap: 12px;
       list-style: none;
-      padding: 0;
     }
     .compositions-list li {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
-      padding: 12px 16px;
-      border: 1px solid var(--border-default);
-      border-radius: 6px;
-      background: var(--bg-surface);
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(69, 73, 79, 0.55);
+    }
+    .compositions-list li:hover {
+      background: rgba(94, 98, 105, 0.7);
     }
     .compositions-list a {
       display: grid;
-      gap: 2px;
       flex: 1;
+      gap: 2px;
       min-width: 0;
       text-decoration: none;
     }
     .compositions-name {
       color: var(--text-primary);
       font-weight: var(--fw-bold);
+      overflow-wrap: anywhere;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -217,6 +209,9 @@ export class CompositionListComponent implements OnInit {
       }
       this.guild.set(guild);
       this.compositions.set(compositions);
+      // Open a game that has compositions.
+      if (compositions.length > 0 && this.visible().length === 0)
+        this.gameVersion.set(compositions[0].game_version);
     } catch {
       this.loadError.set('Failed to load compositions. Please try again.');
     }

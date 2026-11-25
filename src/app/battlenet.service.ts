@@ -47,6 +47,12 @@ export const activeSync = (imports: BattleNetSync[]) =>
   imports.some((item) => item.state === 'queued' || item.state === 'running');
 export const gameLabel = (version: GameVersion) =>
   version === 'forever' ? 'WoW Forever' : 'TBC Anniversary';
+/** Realm slugs such as `wild-growth` read as `Wild Growth`; display names are unchanged. */
+export const realmLabel = (realm: string) =>
+  realm.replace(
+    /(^|-)(\p{Ll})/gu,
+    (_, dash: string, letter: string) => (dash ? ' ' : '') + letter.toUpperCase(),
+  );
 export function battleNetError(error: unknown): string {
   const code =
     error instanceof HttpErrorResponse

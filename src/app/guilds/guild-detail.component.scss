@@ -1,255 +1,232 @@
-.guild-detail-page {
-  padding: 16px 0;
-}
-
-.guild-detail-back {
-  display: inline-block;
-  margin-bottom: 24px;
-  font-size: var(--text-sm);
-  color: var(--accent);
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.guild-detail-auth-message,
-.guild-detail-loading {
-  color: var(--text-secondary);
-  font-size: var(--text-base);
-}
-
-.guild-detail-error {
-  color: var(--state-error);
-  font-size: var(--text-sm);
-}
-
-.guild-detail-header {
-  margin-bottom: 40px;
-}
-
-.guild-detail-name {
-  font-size: var(--text-3xl);
-  font-weight: var(--fw-bold);
-  color: var(--text-primary);
-  margin-bottom: 8px;
-}
-
-.guild-detail-meta {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  margin-bottom: 8px;
-}
-
-.guild-detail-role {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.guild-detail-role-value {
-  text-transform: capitalize;
-  color: var(--text-secondary);
-}
-
-.guild-detail-section-title {
-  font-size: var(--text-lg);
-  font-weight: var(--fw-semibold);
-  color: var(--text-primary);
-  margin-bottom: 16px;
-}
-
-.guild-detail-invite {
-  margin-bottom: 40px;
-}
-
-.guild-detail-invite-label {
-  margin-top: 16px;
-  margin-bottom: 8px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.guild-detail-invite-url {
-  display: block;
-  padding: 10px 14px;
-  margin: 0 0 14px;
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-default);
-  border-radius: 6px;
-  font-size: var(--text-sm);
-  color: var(--state-success);
-  word-break: break-all;
-  user-select: all;
-}
-
-.guild-detail-members {
-  margin-top: 8px;
-}
-
-.guild-detail-empty {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.guild-detail-member-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.guild-page {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 8px;
-}
-
-.guild-detail-member-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 16px;
-  padding: 12px 16px;
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
+  padding: 12px;
 }
 
-.guild-detail-member-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  object-fit: cover;
-}
-
-.guild-detail-member-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.rc-panel {
+  display: grid;
+  align-content: start;
+  gap: 14px;
   min-width: 0;
 }
 
-.guild-detail-member-name {
-  font-size: var(--text-sm);
-  color: var(--text-primary);
-  font-weight: var(--fw-medium);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.guild-detail-member-handle {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.guild-detail-member-role {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  text-transform: capitalize;
-  flex-shrink: 0;
-}
-
-.guild-detail-member-actions {
+.guild-hero {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
+  align-items: center;
+  justify-content: space-between;
+  border-left: 4px solid var(--border-strong);
 
-.guild-detail-characters {
-  margin-top: 40px;
-}
-
-.guild-detail-character-class-heading {
-  font-size: var(--text-base);
-  font-weight: var(--fw-semibold);
-  color: var(--text-secondary);
-  margin: 20px 0 8px;
-
-  &:first-of-type {
-    margin-top: 0;
+  &--horde {
+    border-left-color: var(--state-error);
+  }
+  &--alliance {
+    border-left-color: #2f6bff;
   }
 }
 
-.guild-detail-character-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.guild-hero-text {
   display: grid;
   gap: 8px;
+  min-width: 0;
 }
 
-.guild-detail-character-row {
+.guild-badges,
+.member-actions {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.guild-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 16px;
+
+  @media (max-width: 1080px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.guild-aside {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.guild-applicants {
+  border-color: rgba(247, 184, 1, 0.45);
+}
+
+.roster-search {
+  flex: 1 1 200px;
+  max-width: 280px;
+
+  @media (max-width: 600px) {
+    max-width: none;
+  }
+}
+
+.roster-class {
+  display: flex;
+  align-items: baseline;
   gap: 8px;
-  padding: 10px 14px;
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
-  text-decoration: none;
-  color: inherit;
+  margin: 4px 0 8px;
+  font-size: var(--text-base);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 8px 5px 5px;
+  border: 1px solid #383838;
+  border-radius: 4px;
+  background: rgba(69, 73, 79, 0.75);
 
   &:hover {
-    border-color: var(--accent);
+    border-color: var(--border-strong);
+    background: rgba(84, 88, 95, 0.85);
   }
 }
 
-.guild-detail-character-class {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  text-transform: capitalize;
-  flex-shrink: 0;
-}
-
-.guild-detail-character-spec {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  text-transform: capitalize;
-  flex-shrink: 0;
-}
-
-.guild-detail-character-name {
-  font-size: var(--text-sm);
-  font-weight: var(--fw-medium);
-  color: var(--text-primary);
+.tile-link {
+  display: flex;
   flex: 1;
-  white-space: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tile-icon {
+  flex: none;
+  border: 1px solid #000;
+  border-radius: 2px;
+}
+
+.tile-text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tile-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: var(--fw-bold);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+
+.tile-ellipsis {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.guild-detail-character-rank {
+.tile-sub {
+  color: #b9bdc3;
   font-size: var(--text-xs);
-  color: var(--text-muted);
-  text-transform: capitalize;
-  flex-shrink: 0;
 }
 
-.guild-detail-section-header,
-.guild-detail-version-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+.tile-rank {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22a322;
 
-  .guild-detail-section-title {
-    margin-right: auto;
-    margin-bottom: 0;
+  &--alt {
+    background: #f2e53a;
   }
 }
 
-.guild-detail-character-item {
+.tile-guild-rank {
+  color: #b9bdc3;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.tile-edit {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #b9bdc3;
+  cursor: pointer;
+  position: relative;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  &:hover,
+  &[aria-expanded='true'] {
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--accent);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+}
+
+.tile-form {
+  grid-column: 1 / -1;
+}
+
+.member-list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.member {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
 
-  > a {
-    flex: 1 1 280px;
-  }
+.member-avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+}
 
-  select {
-    width: 200px;
-  }
+.member-name {
+  font-weight: var(--fw-semibold);
+}
+
+.guild-applicants .member-actions {
+  margin-top: 8px;
+}
+
+.invite-url {
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--state-success);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+  user-select: all;
 }

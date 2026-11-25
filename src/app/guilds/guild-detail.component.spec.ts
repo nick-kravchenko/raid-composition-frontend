@@ -496,3 +496,74 @@ describe('GuildDetailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('No characters found.');
   });
 });
+
+describe('GuildDetailComponent roster view', () => {
+  it('opens the game with characters, searches, and toggles one inline edit form', async () => {
+    const forever: Character = {
+      ...makeCharacter('frv', 'mage', 'Fire'),
+      game_version: 'forever',
+      can_manage: true,
+      player_name: 'Lazykit',
+      user_id: null,
+    };
+    const other: Character = { ...forever, id: 'other', name: 'Other', player_name: null };
+    const state = signal<AuthState>({
+      status: 'authenticated',
+      user: stubUser,
+      session: {} as never,
+    });
+    await TestBed.configureTestingModule({
+      imports: [GuildDetailComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: { state: state.asReadonly(), currentUser: computed(() => stubUser) },
+        },
+        {
+          provide: GuildService,
+          useValue: {
+            getGuild: () => of(makeGuild('admin')),
+            listMembers: () => of([stubMember, { ...stubMember, user_id: 'm', role: 'raider' }]),
+            listCharacters: () => of([forever, other]),
+          },
+        },
+        {
+          provide: BattleNetService,
+          useValue: { guildStatus: () => of({ imports: [] }) },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: { get: () => 'guild-1' } } },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(GuildDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const component = fixture.componentInstance;
+
+    expect(component.gameVersion()).toBe('forever');
+    expect(el.querySelectorAll('.tile')).toHaveLength(2);
+    expect(component.applicants()).toHaveLength(1);
+    expect(component.listedMembers().map((m) => m.user_id)).toEqual(['m']);
+
+    component.search.set('lazy');
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.tile')).toHaveLength(1);
+    component.search.set('nobody');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('No characters match your search.');
+    component.search.set('');
+    fixture.detectChanges();
+
+    component.onEditCharacter(forever);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('rc-character-form')).toHaveLength(1);
+    component.onEditCharacter(forever);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('rc-character-form')).toHaveLength(0);
+  });
+});

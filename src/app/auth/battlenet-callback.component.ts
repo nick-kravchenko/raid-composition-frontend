@@ -7,20 +7,42 @@ import { BattleNetService, battleNetError } from '../battlenet.service';
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<main class="callback">
-    <h1>Connect Battle.net</h1>
-    <p role="status">{{ message() }}</p>
-    @if (failed()) {
-      <a routerLink="/profile">Back to your profile</a>
-    }
+    <div class="rc-panel">
+      <p class="rc-eyebrow">Account</p>
+      <h1 class="rc-heading">Connect Battle.net</h1>
+      <p class="state" role="status">
+        <span
+          class="rc-dot"
+          [class.rc-dot--busy]="!failed()"
+          [class.rc-dot--error]="failed()"
+        ></span
+        >{{ message() }}
+      </p>
+      @if (failed()) {
+        <a class="btn btn-cta" routerLink="/profile">Back to your profile</a>
+      }
+    </div>
   </main>`,
   styles: `
     .callback {
       min-height: 100dvh;
       display: grid;
-      place-content: center;
-      gap: 16px;
+      place-items: center;
       padding: 24px;
-      text-align: center;
+    }
+    .rc-panel {
+      display: grid;
+      justify-items: start;
+      gap: 14px;
+      width: min(100%, 440px);
+      background: rgba(24, 28, 33, 0.92);
+    }
+    .state {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      color: var(--text-primary);
+      line-height: 1.5;
     }
   `,
 })

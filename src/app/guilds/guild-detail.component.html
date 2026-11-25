@@ -1,249 +1,327 @@
-<div class="container guild-detail-page">
-  <a class="guild-detail-back" [routerLink]="['/guilds']">&larr; Back to Guilds</a>
+<div class="guild-page">
+  <a class="rc-link" [routerLink]="['/guilds']">&larr; Back to Guilds</a>
 
   @if (authState().status === 'error') {
-    <p role="alert">Your session could not be loaded. Open your profile to retry.</p>
-    <a routerLink="/profile">Your profile</a>
+    <div class="rc-panel">
+      <p role="alert">Your session could not be loaded. Open your profile to retry.</p>
+      <a class="rc-link" routerLink="/profile">Your profile</a>
+    </div>
   } @else if (unauthenticated()) {
-    <p class="guild-detail-auth-message">Please sign in to view guild details.</p>
+    <p class="rc-panel">Please sign in to view guild details.</p>
   } @else if (loadError()) {
-    <p class="guild-detail-error">{{ loadError() }}</p>
+    <p class="rc-notice rc-notice--error">{{ loadError() }}</p>
   } @else if (guild() === null) {
-    <p class="guild-detail-loading">Loading&hellip;</p>
+    <p class="rc-muted">Loading&hellip;</p>
   } @else {
-    <section class="guild-detail-header">
-      <h1 class="guild-detail-name">{{ guild()!.name }}</h1>
-      <p class="guild-detail-meta">
-        {{ guild()!.realm }} &middot; {{ guild()!.region | uppercase }} &middot;
-        {{ guild()!.faction | titlecase }}
-      </p>
-      @if (guild()!.membership_role) {
-        <p class="guild-detail-role">
-          Your role: <span class="guild-detail-role-value">{{ guild()!.membership_role }}</span>
+    <header class="rc-panel guild-hero guild-hero--{{ guild()!.faction }}">
+      <div class="guild-hero-text">
+        <p class="rc-eyebrow">Guild</p>
+        <h1 class="rc-title">{{ guild()!.name }}</h1>
+        <p class="guild-badges">
+          <span class="rc-badge rc-badge--{{ guild()!.faction }}">{{
+            guild()!.faction | titlecase
+          }}</span>
+          <span class="rc-badge"
+            >{{ realmLabel(guild()!.realm) }} · {{ guild()!.region | uppercase }}</span
+          >
+          @if (guild()!.membership_role) {
+            <span class="rc-badge rc-badge--gold"
+              >Your role: {{ guild()!.membership_role | titlecase }}</span
+            >
+          }
         </p>
+      </div>
+      @if (!isApplicant()) {
+        <a class="btn btn-cta btn--lg" [routerLink]="['/guilds', guild()!.id, 'compositions']"
+          >Compositions</a
+        >
       }
-    </section>
+    </header>
 
     @if (actionError()) {
-      <p class="guild-detail-error" role="alert">{{ actionError() }}</p>
-    }
-
-    @if (isAdmin()) {
-      <section class="guild-detail-invite">
-        <h2 class="guild-detail-section-title">Invite Link</h2>
-
-        @if (displayInviteUrl()) {
-          <p class="guild-detail-invite-label">Share this link:</p>
-          <code class="guild-detail-invite-url">{{ displayInviteUrl() }}</code>
-          <button class="btn btn-ghost" type="button" (click)="onCopyInvite()">
-            {{ inviteCopied() ? 'Copied' : 'Copy link' }}
-          </button>
-        }
-
-        <button
-          class="btn btn-primary"
-          [disabled]="generatingInvite()"
-          (click)="onGenerateInvite()"
-        >
-          @if (generatingInvite()) {
-            Generating&hellip;
-          } @else if (displayInviteUrl()) {
-            Rotate Invite
-          } @else {
-            Generate Invite
-          }
-        </button>
-      </section>
+      <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
     }
 
     @if (isApplicant()) {
-      <p class="guild-detail-empty">
+      <p class="rc-panel">
         Your application is pending. A guild admin needs to approve you before you can see the
         roster.
       </p>
     } @else {
-      <section aria-label="Roster synchronization">
-        <h2 class="guild-detail-section-title">Roster synchronization</h2>
-        <p>
-          Roster characters and in-game guild ranks refresh automatically. Character ownership is
-          verified through Battle.net.
-        </p>
-        <rc-import-status [imports]="syncImports()" />
-        @if (syncError()) {
-          <p role="alert">{{ syncError() }}</p>
-        }
-        @if (isLeader()) {
-          <button
-            class="btn btn-ghost"
-            type="button"
-            (click)="refreshRoster()"
-            [disabled]="syncPending() || syncActive(syncImports())"
-          >
-            {{ syncPending() ? 'Refreshing…' : 'Refresh roster' }}
-          </button>
-        }
-      </section>
-      <section class="guild-detail-members">
-        <h2 class="guild-detail-section-title">Members</h2>
-
-        @if (members().length === 0) {
-          <p class="guild-detail-empty">No members found.</p>
-        } @else {
-          <ul class="guild-detail-member-list">
-            @for (member of members(); track member.user_id) {
-              <li class="guild-detail-member-row">
-                <img
-                  class="guild-detail-member-avatar"
-                  [src]="member.discord.avatar_url"
-                  [alt]="
-                    (member.discord.global_name ?? member.discord.username ?? 'Discord user') +
-                    ' avatar'
-                  "
-                />
-                <div class="guild-detail-member-info">
-                  <span class="guild-detail-member-name">{{
-                    member.discord.global_name ?? member.discord.username ?? 'Discord user'
-                  }}</span>
-                  @if (member.discord.username) {
-                    <span class="guild-detail-member-handle"
-                      >&commat;{{ member.discord.username }}</span
-                    >
-                  }
-                </div>
-                <span class="guild-detail-member-role">{{ member.role }}</span>
-
-                @if (isAdmin() && member.role === 'applicant') {
-                  <div class="guild-detail-member-actions">
-                    <button
-                      class="btn btn-primary btn--sm"
-                      [disabled]="promotingUserId() === member.user_id"
-                      (click)="onPromoteMember(member.user_id, 'raider')"
-                    >
-                      Promote to Raider
-                    </button>
-                    <button
-                      class="btn btn-ghost btn--sm"
-                      [disabled]="promotingUserId() === member.user_id"
-                      (click)="onPromoteMember(member.user_id, 'officer')"
-                    >
-                      Promote to Officer
-                    </button>
-                    <button
-                      class="btn btn-ghost btn--sm"
-                      [disabled]="promotingUserId() === member.user_id"
-                      (click)="onRejectApplicant(member)"
-                    >
-                      Reject
-                    </button>
-                  </div>
+      <div class="guild-columns">
+        <section class="rc-panel roster" aria-labelledby="roster-title">
+          <div class="rc-bar">
+            <h2 id="roster-title" class="rc-heading">Characters</h2>
+            <div class="rc-tabs" role="tablist" aria-label="Game version">
+              @for (version of gameVersions; track version.value) {
+                <button
+                  type="button"
+                  role="tab"
+                  [attr.aria-selected]="gameVersion() === version.value"
+                  (click)="gameVersion.set(version.value); onCharacterFormCancelled()"
+                >
+                  {{ version.label }} ({{ versionCount(version.value) }})
+                </button>
+              }
+            </div>
+          </div>
+          @if (versionCount(gameVersion()) > 0) {
+            <div class="rc-bar roster-tools">
+              <p class="guild-badges">
+                @for (item of roleCounts(); track item.label) {
+                  <span class="rc-badge">{{ item.label }} {{ item.count }}</span>
                 }
-              </li>
-            }
-          </ul>
-        }
-      </section>
-
-      <section class="guild-detail-characters">
-        <div class="guild-detail-section-header">
-          <h2 class="guild-detail-section-title">Characters</h2>
-          <a class="btn btn-ghost btn--sm" [routerLink]="['/guilds', guild()!.id, 'compositions']"
-            >Compositions</a
-          >
-        </div>
-
-        <div class="guild-detail-version-tabs" role="tablist">
-          @for (version of gameVersions; track version.value) {
-            <button
-              type="button"
-              role="tab"
-              class="btn btn--sm"
-              [class.btn-primary]="gameVersion() === version.value"
-              [class.btn-ghost]="gameVersion() !== version.value"
-              [attr.aria-selected]="gameVersion() === version.value"
-              (click)="gameVersion.set(version.value); onCharacterFormCancelled()"
-            >
-              {{ version.label }}
-            </button>
+              </p>
+              <input
+                type="text"
+                class="roster-search"
+                placeholder="Search name, spec or player"
+                aria-label="Search characters"
+                [value]="search()"
+                (input)="search.set($any($event.target).value)"
+              />
+            </div>
           }
-        </div>
 
-        @if (showCharacterForm()) {
-          <rc-character-form
-            [guildId]="guild()!.id"
-            [gameVersion]="gameVersion()"
-            [defaultRegion]="guild()!.region"
-            [defaultServer]="guild()!.realm"
-            [character]="editingCharacter()"
-            [canManageRoster]="isLeader()"
-            (saved)="onCharacterSaved($event)"
-            (cancelled)="onCharacterFormCancelled()"
-          />
-        }
-
-        @if (groupedByClass().length === 0) {
-          <p class="guild-detail-empty">No characters found.</p>
-        } @else {
+          @if (groupedByClass().length === 0) {
+            <p class="rc-muted">
+              {{ search() ? 'No characters match your search.' : 'No characters found.' }}
+            </p>
+          }
           @for (group of groupedByClass(); track group.className) {
-            <h3 class="guild-detail-character-class-heading">{{ group.className | titlecase }}</h3>
-            <ul class="guild-detail-character-list">
-              @for (character of group.characters; track character.id) {
-                <li class="guild-detail-character-item">
-                  <a
-                    class="guild-detail-character-row"
-                    [routerLink]="['/characters', character.id]"
-                  >
-                    <img
-                      [src]="'assets/icons/' + characterIcon(character)"
-                      width="28"
-                      height="28"
-                      alt=""
+            <section>
+              <h3 class="roster-class" [style.color]="classColor(group.className)">
+                {{ group.className | titlecase }}
+                <span class="rc-muted">{{ group.characters.length }}</span>
+              </h3>
+              <ul class="roster-grid">
+                @for (character of group.characters; track character.id) {
+                  <li class="tile">
+                    <a class="tile-link" [routerLink]="['/characters', character.id]">
+                      <img
+                        class="tile-icon"
+                        [src]="'assets/icons/' + characterIcon(character)"
+                        width="36"
+                        height="36"
+                        alt=""
+                      />
+                      <span class="tile-text">
+                        <span class="tile-name" [style.color]="classColor(character.class)">
+                          <span
+                            class="tile-rank tile-rank--{{ character.rank }}"
+                            [title]="character.rank | titlecase"
+                          ></span
+                          ><span class="rc-sr">{{ character.rank }}</span
+                          ><span class="tile-ellipsis">{{ character.name }}</span>
+                        </span>
+                        <span class="tile-sub tile-ellipsis"
+                          >{{ character.spec || 'Spec not selected' }}
+                          @if (characterPlayer(character); as player) {
+                            · {{ player }}
+                          }
+                        </span>
+                      </span>
+                    </a>
+                    @if (character.guild_rank !== null && character.guild_rank !== undefined) {
+                      <span class="tile-guild-rank">
+                        <span class="rc-sr"
+                          >In-game guild rank:
+                          {{ character.guild_rank_name || character.guild_rank! + 1 }}</span
+                        >
+                        <span aria-hidden="true"
+                          >Rank {{ character.guild_rank_name || character.guild_rank! + 1 }}</span
+                        >
+                      </span>
+                    }
+                    @if (character.can_manage) {
+                      <button
+                        class="tile-edit"
+                        type="button"
+                        [attr.aria-label]="'Edit ' + character.name"
+                        [attr.aria-expanded]="editingCharacter()?.id === character.id"
+                        (click)="onEditCharacter(character)"
+                      >
+                        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                          <path
+                            d="M13.6 3.3l3.1 3.1L7 16.1l-3.7.6.6-3.7z"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    }
+                    @if (character.can_release_owner) {
+                      <button
+                        class="tile-edit"
+                        type="button"
+                        title="Release owner"
+                        [attr.aria-label]="'Release owner of ' + character.name"
+                        [disabled]="releasingCharacterId() !== null"
+                        (click)="onReleaseOwner(character)"
+                      >
+                        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                          <path
+                            d="M8 12l4-4M9 6l2-2a3.2 3.2 0 0 1 5 5l-2 2M11 14l-2 2a3.2 3.2 0 0 1-5-5l2-2M4 4l12 12"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linecap="round"
+                          />
+                        </svg>
+                        <span class="rc-sr">Release owner</span>
+                      </button>
+                    }
+                  </li>
+                  @if (showCharacterForm() && editingCharacter()?.id === character.id) {
+                    <li class="tile-form">
+                      <rc-character-form
+                        [character]="character"
+                        (saved)="onCharacterSaved($event)"
+                        (cancelled)="onCharacterFormCancelled()"
+                      />
+                    </li>
+                  }
+                }
+              </ul>
+            </section>
+          }
+        </section>
+
+        <aside class="guild-aside">
+          @if (applicants().length > 0 && isAdmin()) {
+            <section class="rc-panel guild-applicants" aria-labelledby="applicants-title">
+              <h2 id="applicants-title" class="rc-heading">
+                Applicants <span class="rc-badge rc-badge--gold">{{ applicants().length }}</span>
+              </h2>
+              <ul class="member-list">
+                @for (member of applicants(); track member.user_id) {
+                  <li>
+                    <ng-container
+                      [ngTemplateOutlet]="memberRow"
+                      [ngTemplateOutletContext]="{ $implicit: member }"
                     />
-                    <span class="guild-detail-character-class">{{ character.class }}</span>
-                    <span class="guild-detail-character-spec">{{
-                      character.spec || 'Spec not selected'
-                    }}</span>
-                    <span
-                      class="guild-detail-character-name"
-                      [style.color]="'var(--class-' + character.class + ')'"
-                      >{{ character.name }}</span
-                    >
-                    <span class="guild-detail-character-rank">{{ character.rank }}</span>
-                  </a>
-                  @if (characterPlayer(character); as player) {
-                    <span class="guild-detail-character-player">{{ player }}</span>
-                  }
-                  @if (character.guild_rank !== null && character.guild_rank !== undefined) {
-                    <span class="guild-detail-character-guild-rank"
-                      >In-game guild rank:
-                      {{ character.guild_rank_name || character.guild_rank! + 1 }}</span
-                    >
-                  }
-                  @if (character.can_release_owner) {
-                    <button
-                      class="btn btn-ghost btn--sm"
-                      type="button"
-                      [attr.aria-label]="'Release owner of ' + character.name"
-                      [disabled]="releasingCharacterId() !== null"
-                      (click)="onReleaseOwner(character)"
-                    >
-                      Release owner
-                    </button>
-                  }
-                  @if (character.can_manage) {
-                    <button
-                      class="btn btn-ghost btn--sm"
-                      type="button"
-                      (click)="onEditCharacter(character)"
-                    >
-                      Edit
-                    </button>
-                  }
+                    <div class="member-actions">
+                      <button
+                        class="btn btn-primary btn--sm"
+                        type="button"
+                        [disabled]="promotingUserId() === member.user_id"
+                        (click)="onPromoteMember(member.user_id, 'raider')"
+                      >
+                        Promote to Raider
+                      </button>
+                      <button
+                        class="btn btn-ghost btn--sm"
+                        type="button"
+                        [disabled]="promotingUserId() === member.user_id"
+                        (click)="onPromoteMember(member.user_id, 'officer')"
+                      >
+                        Promote to Officer
+                      </button>
+                      <button
+                        class="btn btn-ghost btn--sm"
+                        type="button"
+                        [disabled]="promotingUserId() === member.user_id"
+                        (click)="onRejectApplicant(member)"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          <section class="rc-panel" aria-labelledby="members-title">
+            <h2 id="members-title" class="rc-heading">Members</h2>
+            @if (members().length === 0) {
+              <p class="rc-muted">No members found.</p>
+            }
+            <ul class="member-list">
+              @for (member of listedMembers(); track member.user_id) {
+                <li>
+                  <ng-container
+                    [ngTemplateOutlet]="memberRow"
+                    [ngTemplateOutletContext]="{ $implicit: member }"
+                  />
                 </li>
               }
             </ul>
+          </section>
+
+          <section class="rc-panel" aria-labelledby="sync-title">
+            <div class="rc-bar">
+              <h2 id="sync-title" class="rc-heading">Roster sync</h2>
+              @if (isLeader()) {
+                <button
+                  class="btn btn-ghost btn--sm"
+                  type="button"
+                  (click)="refreshRoster()"
+                  [disabled]="syncPending() || syncActive(syncImports())"
+                >
+                  {{ syncPending() ? 'Refreshing…' : 'Refresh roster' }}
+                </button>
+              }
+            </div>
+            <rc-import-status [imports]="syncImports()" />
+            @if (syncError()) {
+              <p class="rc-notice rc-notice--error" role="alert">{{ syncError() }}</p>
+            }
+            <p class="rc-muted">
+              Characters and in-game ranks update from Battle.net automatically.
+            </p>
+          </section>
+
+          @if (isAdmin()) {
+            <section class="rc-panel" aria-labelledby="invite-title">
+              <h2 id="invite-title" class="rc-heading">Invite link</h2>
+              @if (displayInviteUrl()) {
+                <code class="invite-url">{{ displayInviteUrl() }}</code>
+              } @else {
+                <p class="rc-muted">Anyone with the link can apply to join.</p>
+              }
+              <div class="member-actions">
+                @if (displayInviteUrl()) {
+                  <button class="btn btn-primary btn--sm" type="button" (click)="onCopyInvite()">
+                    {{ inviteCopied() ? 'Copied' : 'Copy link' }}
+                  </button>
+                }
+                <button
+                  class="btn btn-ghost btn--sm"
+                  type="button"
+                  [disabled]="generatingInvite()"
+                  (click)="onGenerateInvite()"
+                >
+                  @if (generatingInvite()) {
+                    Generating&hellip;
+                  } @else if (displayInviteUrl()) {
+                    Rotate Invite
+                  } @else {
+                    Generate Invite
+                  }
+                </button>
+              </div>
+            </section>
           }
-        }
-      </section>
+        </aside>
+      </div>
     }
   }
 </div>
+
+<ng-template #memberRow let-member>
+  <div class="member">
+    <img class="member-avatar" [src]="member.discord.avatar_url" alt="" />
+    <span class="tile-text">
+      <span class="member-name tile-ellipsis">{{ memberName(member) }}</span>
+      @if (member.discord.username) {
+        <span class="tile-sub tile-ellipsis">&commat;{{ member.discord.username }}</span>
+      }
+    </span>
+    <span class="rc-badge" [class.rc-badge--gold]="member.role === 'admin'">{{
+      member.role | titlecase
+    }}</span>
+  </div>
+</ng-template>

@@ -8,89 +8,34 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { TitleCasePipe } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 
-import { CHARACTER_ROLES, REGIONS, WOW_CLASSES, findClass } from '../game-data';
-import {
-  Character,
-  CharacterPreferences,
-  CharacterRank,
-  CharacterRole,
-  GameVersion,
-} from '../guild.models';
+import { CHARACTER_ROLES, findClass } from '../game-data';
+import { Character, CharacterPreferences, CharacterRank, CharacterRole } from '../guild.models';
 import { GuildService } from '../guild.service';
 
+/** Edits preferences only; Battle.net owns identity and guild membership. */
 @Component({
   selector: 'rc-character-form',
+  imports: [TitleCasePipe],
   template: `
-    <form class="character-form" (submit)="$event.preventDefault(); onSubmit()">
-      <h3>Edit character preferences</h3>
-      <p>Battle.net manages character identity and guild membership.</p>
+    <form (submit)="$event.preventDefault(); onSubmit()">
+      <p>
+        <strong>{{ character().name }}</strong>
+        <span class="rc-muted">
+          {{ character().class | titlecase }} · {{ character().race }}
+          @if (character().server) {
+            · {{ character().server! | titlecase }}
+          }
+        </span>
+      </p>
 
       @if (error()) {
-        <p class="character-form-error" role="alert">{{ error() }}</p>
+        <p class="rc-notice rc-notice--error" role="alert">{{ error() }}</p>
       }
 
-      <div class="character-form-grid">
-        <label>
-          Name
-          <input
-            type="text"
-            autocomplete="off"
-            [value]="name()"
-            [disabled]="true"
-            (input)="name.set($any($event.target).value)"
-          />
-        </label>
-        <label>
-          Region
-          <select
-            [value]="region()"
-            [disabled]="true"
-            (change)="region.set($any($event.target).value)"
-          >
-            @for (option of regions; track option) {
-              <option [value]="option" [selected]="option === region()">
-                {{ option.toUpperCase() }}
-              </option>
-            }
-          </select>
-        </label>
-        <label>
-          {{ serverRequired() ? 'Server' : 'Server (optional)' }}
-          <input
-            type="text"
-            autocomplete="off"
-            [value]="server()"
-            [disabled]="true"
-            (input)="server.set($any($event.target).value)"
-          />
-        </label>
-        <label>
-          Class
-          <select
-            [value]="classId()"
-            [disabled]="true"
-            (change)="onClassChange($any($event.target).value)"
-          >
-            <option value="unknown" [selected]="classId() === 'unknown'">Unknown</option>
-            @for (option of classes; track option.id) {
-              <option [value]="option.id" [selected]="option.id === classId()">
-                {{ option.label }}
-              </option>
-            }
-          </select>
-        </label>
-        <label>
-          Race
-          <input
-            type="text"
-            autocomplete="off"
-            [value]="race()"
-            [disabled]="true"
-            (input)="race.set($any($event.target).value)"
-          />
-        </label>
+      <div class="fields">
         <label>
           Spec
           <select [value]="spec()" (change)="onSpecChange($any($event.target).value)">
@@ -111,13 +56,13 @@ import { GuildService } from '../guild.service';
           </select>
         </label>
         <label>
-          Main / alt preference
+          Main / alt
           <select [value]="rank()" (change)="rank.set($any($event.target).value)">
             <option value="main" [selected]="rank() === 'main'">Main</option>
             <option value="alt" [selected]="rank() === 'alt'">Alt</option>
           </select>
         </label>
-        @if (showPlayerName()) {
+        @if (!character().user_id) {
           <label>
             Player name (until bound)
             <input
@@ -130,8 +75,8 @@ import { GuildService } from '../guild.service';
         }
       </div>
 
-      <div class="character-form-actions">
-        <button class="btn btn-primary" type="submit" [disabled]="saving() || !isValid()">
+      <div class="actions">
+        <button class="btn btn-cta" type="submit" [disabled]="saving()">
           {{ saving() ? 'Saving…' : 'Save' }}
         </button>
         <button class="btn btn-ghost" type="button" (click)="cancelled.emit()">Cancel</button>
@@ -139,27 +84,18 @@ import { GuildService } from '../guild.service';
     </form>
   `,
   styles: `
-    .character-form {
-      margin-bottom: 24px;
-      padding: 16px;
-      border: 1px solid var(--border-default);
-      border-radius: 6px;
-      background: var(--bg-surface);
-    }
-    h3 {
-      margin-bottom: 12px;
-      color: var(--text-primary);
-    }
-    .character-form-error {
-      margin-bottom: 12px;
-      color: var(--state-error);
-      font-size: var(--text-sm);
-    }
-    .character-form-grid {
+    form {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 12px;
-      align-items: end;
+      padding: 14px;
+      border: 1px solid rgba(247, 184, 1, 0.45);
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.3);
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+      gap: 12px;
     }
     label {
       display: grid;
@@ -167,10 +103,9 @@ import { GuildService } from '../guild.service';
       color: var(--text-secondary);
       font-size: var(--text-sm);
     }
-    .character-form-actions {
+    .actions {
       display: flex;
       gap: 8px;
-      margin-top: 16px;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -178,86 +113,51 @@ import { GuildService } from '../guild.service';
 export class CharacterFormComponent implements OnInit {
   private readonly guildService = inject(GuildService);
 
-  readonly guildId = input.required<string>();
-  readonly gameVersion = input.required<GameVersion>();
-  readonly defaultRegion = input('eu');
-  readonly defaultServer = input('');
-  readonly character = input<Character | null>(null);
-  /** Leaders can leave a character unbound, labelled with the player's name. */
-  readonly canManageRoster = input(false);
+  readonly character = input.required<Character>();
   readonly saved = output<Character>();
   readonly cancelled = output<void>();
 
-  readonly regions = REGIONS;
-  readonly classes = WOW_CLASSES;
   readonly roles = [{ value: 'unknown' as const, label: 'Not selected' }, ...CHARACTER_ROLES];
 
-  readonly name = signal('');
-  readonly region = signal('eu');
-  readonly server = signal('');
-  readonly classId = signal('');
-  readonly race = signal('');
   readonly spec = signal('');
-  readonly role = signal<CharacterRole>('melee');
+  readonly role = signal<CharacterRole>('unknown');
   readonly rank = signal<CharacterRank>('main');
   readonly playerName = signal('');
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly serverRequired = computed(() => this.gameVersion() === 'classicann');
   readonly specNames = computed(() => [
-    ...new Set(findClass(this.classId())?.specs.map((option) => option.spec) ?? []),
+    ...new Set(findClass(this.character().class)?.specs.map((option) => option.spec) ?? []),
   ]);
-  readonly showPlayerName = computed(() => {
-    const character = this.character();
-    return character ? !character.user_id : this.canManageRoster();
-  });
-  readonly isValid = computed(() => this.character() !== null);
 
   ngOnInit(): void {
     const character = this.character();
-    if (character) {
-      this.name.set(character.name);
-      this.region.set(character.region);
-      this.server.set(character.server ?? '');
-      this.classId.set(character.class);
-      this.race.set(character.race);
-      this.spec.set(character.spec);
-      this.role.set(character.role);
-      this.rank.set(character.rank);
-      this.playerName.set(character.player_name ?? '');
-    } else {
-      this.region.set(this.defaultRegion());
-      this.server.set(this.serverRequired() ? this.defaultServer() : '');
-    }
-  }
-
-  onClassChange(classId: string): void {
-    this.classId.set(classId);
-    this.onSpecChange(findClass(classId)?.specs[0]?.spec ?? '');
+    this.spec.set(character.spec);
+    this.role.set(character.role);
+    this.rank.set(character.rank);
+    this.playerName.set(character.player_name ?? '');
   }
 
   onSpecChange(spec: string): void {
     this.spec.set(spec);
-    const option = findClass(this.classId())?.specs.find((s) => s.spec === spec);
+    const option = findClass(this.character().class)?.specs.find((s) => s.spec === spec);
     if (option) this.role.set(option.role);
   }
 
   async onSubmit(): Promise<void> {
-    if (!this.isValid() || this.saving()) return;
+    if (this.saving()) return;
     const payload: CharacterPreferences = {
       spec: this.spec(),
       role: this.role(),
       rank: this.rank(),
       player_name: this.playerName().trim() || null,
     };
-    const existing = this.character();
-    if (!existing) return;
-
     this.saving.set(true);
     this.error.set(null);
     try {
-      const saved = await firstValueFrom(this.guildService.updateCharacter(existing.id, payload));
+      const saved = await firstValueFrom(
+        this.guildService.updateCharacter(this.character().id, payload),
+      );
       this.saved.emit(saved);
     } catch {
       this.error.set('Failed to save the character. Please try again.');

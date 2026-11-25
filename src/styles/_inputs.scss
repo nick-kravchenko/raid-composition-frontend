@@ -1,16 +1,17 @@
 input[type='text'],
 input[type='number'],
 select {
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 2px;
-  border: 1px solid var(--text-secondary);
-  background-color: #fff;
-  color: #000;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background-color: #1b1f24;
+  color: var(--text-primary);
+  color-scheme: dark;
   width: 100%;
 
   &::placeholder {
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   &:focus {

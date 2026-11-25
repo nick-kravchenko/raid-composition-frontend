@@ -21,6 +21,7 @@ import {
   activeSync,
   battleNetError,
   gameLabel,
+  realmLabel,
 } from '../battlenet.service';
 import { ImportStatusComponent } from '../shared/import-status.component';
 @Component({
@@ -45,6 +46,7 @@ export class GuildsComponent {
   readonly importing = signal<string | null>(null);
   readonly feedback = signal('');
   readonly gameLabel = gameLabel;
+  readonly realmLabel = realmLabel;
   readonly active = activeSync;
   private generation = 0;
   private request = 0;

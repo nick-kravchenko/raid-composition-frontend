@@ -1,27 +1,44 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { BattleNetSync, battleNetError, gameLabel } from '../battlenet.service';
+
+const STATES: Record<BattleNetSync['state'], { label: string; tone: string }> = {
+  queued: { label: 'Waiting to import…', tone: 'busy' },
+  running: { label: 'Importing…', tone: 'busy' },
+  succeeded: { label: 'Up to date', tone: 'ok' },
+  partial: { label: 'Partially imported', tone: 'warn' },
+  failed: { label: 'Import failed', tone: 'error' },
+  reconnect_required: { label: 'Reconnection required', tone: 'error' },
+};
+
 @Component({
   selector: 'rc-import-status',
   imports: [DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ul class="import-status" aria-label="Import status">
+    <ul aria-label="Import status">
       @for (item of imports(); track item.id) {
         <li>
-          <strong>{{ gameLabel(item.game_version) }}</strong>
-          <span role="status">{{ label(item) }}</span>
+          <div class="head">
+            <strong>{{ gameLabel(item.game_version) }}</strong>
+            <span class="rc-badge" role="status">
+              <span class="rc-dot rc-dot--{{ state(item).tone }}"></span>{{ state(item).label }}
+            </span>
+          </div>
           @if (item.state === 'succeeded' || item.state === 'partial') {
-            <span>{{ item.imported_count }} characters imported</span>
+            <p>
+              {{ item.imported_count }} characters imported
+              @if (item.last_finished_at) {
+                · {{ item.last_finished_at | date: 'd MMM, HH:mm' }}
+              }
+            </p>
           }
-          @if (item.last_success_at) {
-            <small>Last successful refresh: {{ item.last_success_at | date: 'medium' }}</small>
-          }
-          @if (
-            item.state === 'failed' ||
-            item.state === 'partial' ||
-            item.state === 'reconnect_required'
-          ) {
+          @if (item.state === 'partial') {
+            <p>
+              {{ item.failed_count }} incomplete: no public profile yet, or a conflict with an
+              existing record. Retries automatically.
+            </p>
+          } @else if (item.state === 'failed' || item.state === 'reconnect_required') {
             <p>{{ error(item.error_code || '') }}</p>
           }
         </li>
@@ -29,27 +46,30 @@ import { BattleNetSync, battleNetError, gameLabel } from '../battlenet.service';
     </ul>
   `,
   styles: `
-    .import-status {
-      list-style: none;
-      padding: 0;
+    ul {
       display: grid;
-      gap: 12px;
-      margin: 16px 0;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 10px;
+      list-style: none;
     }
     li {
-      display: grid;
-      gap: 4px;
-      padding: 12px;
-      border: 1px solid var(--border-default);
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 6px;
+      background: rgba(0, 0, 0, 0.22);
     }
-    span,
-    small,
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
     p {
+      margin-top: 6px;
       color: var(--text-secondary);
-    }
-    p {
-      margin: 0;
+      font-size: var(--text-sm);
+      line-height: 1.45;
     }
   `,
 })
@@ -57,14 +77,7 @@ export class ImportStatusComponent {
   readonly imports = input<BattleNetSync[]>([]);
   readonly gameLabel = gameLabel;
   readonly error = battleNetError;
-  label(item: BattleNetSync): string {
-    return {
-      queued: 'Waiting to import…',
-      running: 'Importing…',
-      succeeded: 'Up to date',
-      partial: 'Partially imported',
-      failed: 'Import failed',
-      reconnect_required: 'Reconnection required',
-    }[item.state];
+  state(item: BattleNetSync): { label: string; tone: string } {
+    return STATES[item.state];
   }
 }

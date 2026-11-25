@@ -1,3 +1,27 @@
-<div class="container home">
-  <p class="home-placeholder">Welcome to RaidComp</p>
+<div class="home">
+  <section class="rc-panel hero">
+    <div class="hero-text">
+      <p class="rc-eyebrow">TBC Anniversary &amp; WoW Forever</p>
+      <h1>Build raids from <span>your real roster.</span></h1>
+      <p class="rc-muted">
+        Import your guild from Battle.net, set specs and roles, and arrange your raid compositions
+        in one place.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-cta btn--lg" routerLink="/guilds">Open guilds</a>
+        <a class="btn btn-ghost btn--lg" routerLink="/profile">Your profile</a>
+      </div>
+    </div>
+    <ol>
+      @for (step of steps; track step.title) {
+        <li>
+          <span class="step-number">{{ $index + 1 }}</span>
+          <div>
+            <h2 class="rc-heading">{{ step.title }}</h2>
+            <p class="rc-muted">{{ step.text }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
 </div>

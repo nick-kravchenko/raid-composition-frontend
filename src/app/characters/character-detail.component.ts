@@ -19,6 +19,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { CharacterService } from '../character.service';
+import { gameLabel } from '../battlenet.service';
+import { specIcon } from '../game-data';
 import { CharacterDetail, WclGearItem } from '../guild.models';
 
 const GEAR_SLOT_NAMES: Record<string, number> = {
@@ -52,6 +54,11 @@ const GEAR_SLOT_NAMES: Record<string, number> = {
   styleUrl: './character-detail.component.scss',
 })
 export class CharacterDetailComponent implements OnInit {
+  readonly gameLabel = gameLabel;
+  icon(character: CharacterDetail): string {
+    return specIcon(character.class, character.spec, character.role);
+  }
+
   private readonly characterService = inject(CharacterService);
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);

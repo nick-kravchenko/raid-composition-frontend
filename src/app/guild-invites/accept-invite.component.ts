@@ -29,7 +29,7 @@ type AcceptInviteStatus = 'loading' | 'success' | 'error' | 'needs-auth' | 'alre
         <a routerLink="/guilds">Back to guilds</a>
       } @else if (status() === 'needs-auth') {
         <h1>Sign in to accept this guild invite.</h1>
-        <button class="btn btn-primary" type="button" (click)="onLogin()">Login with Discord</button>
+        <button class="btn btn-cta" type="button" (click)="onLogin()">Login with Discord</button>
       }
     </main>
   `,
@@ -50,8 +50,13 @@ type AcceptInviteStatus = 'loading' | 'success' | 'error' | 'needs-auth' | 'alre
         line-height: var(--leading-2xl);
       }
 
-      a {
+      p {
         color: var(--text-secondary);
+      }
+
+      a {
+        color: var(--accent);
+        font-weight: var(--fw-semibold);
       }
     `,
   ],
