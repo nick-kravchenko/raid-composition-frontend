@@ -29,6 +29,9 @@
           <span class="rc-badge">{{ char.class | titlecase }}</span>
           <span class="rc-badge">{{ (char.spec | titlecase) || 'Spec not selected' }}</span>
           <span class="rc-badge">{{ char.role | titlecase }}</span>
+          @for (tree of char.talents ?? []; track tree.name) {
+            <span class="rc-badge">{{ tree.name }} {{ tree.points }}</span>
+          }
           <span class="rc-badge">{{ char.rank | titlecase }}</span>
           <span class="rc-badge"
             >{{ char.server ? char.server + ' · ' : '' }}{{ char.region | uppercase }}</span

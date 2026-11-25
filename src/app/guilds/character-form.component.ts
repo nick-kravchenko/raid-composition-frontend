@@ -28,6 +28,9 @@ import { GuildService } from '../guild.service';
           @if (character().server) {
             · {{ character().server! | titlecase }}
           }
+          @for (tree of character().talents ?? []; track tree.name) {
+            · {{ tree.name }} {{ tree.points }}
+          }
         </span>
       </p>
 
@@ -39,7 +42,7 @@ import { GuildService } from '../guild.service';
         <label>
           Spec
           <select [value]="spec()" (change)="onSpecChange($any($event.target).value)">
-            <option value="" [selected]="!spec()">Not selected</option>
+            <option value="" [selected]="!spec()">{{ automaticLabel() }}</option>
             @for (option of specNames(); track option) {
               <option [value]="option" [selected]="option === spec()">{{ option }}</option>
             }
@@ -47,7 +50,11 @@ import { GuildService } from '../guild.service';
         </label>
         <label>
           Role
-          <select [value]="role()" (change)="role.set($any($event.target).value)">
+          <select
+            [value]="role()"
+            [disabled]="automatic()"
+            (change)="role.set($any($event.target).value)"
+          >
             @for (option of roles; track option.value) {
               <option [value]="option.value" [selected]="option.value === role()">
                 {{ option.label }}
@@ -120,7 +127,14 @@ export class CharacterFormComponent implements OnInit {
   readonly saved = output<Character>();
   readonly cancelled = output<void>();
 
-  readonly roles = [{ value: 'unknown' as const, label: 'Not selected' }, ...CHARACTER_ROLES];
+  readonly roles = [{ value: 'unknown' as const, label: 'Automatic' }, ...CHARACTER_ROLES];
+
+  /** Nothing chosen: spec and role follow the talents imported from Battle.net. */
+  readonly automatic = computed(() => !this.spec());
+  readonly automaticLabel = computed(() => {
+    const spec = this.character().talent_spec;
+    return spec ? `Automatic (${spec})` : 'Automatic (no talents yet)';
+  });
 
   readonly spec = signal('');
   readonly role = signal<CharacterRole>('unknown');
@@ -135,8 +149,9 @@ export class CharacterFormComponent implements OnInit {
 
   ngOnInit(): void {
     const character = this.character();
-    this.spec.set(character.spec);
-    this.role.set(character.role);
+    const manual = character.spec_manual ?? (!!character.spec || character.role !== 'unknown');
+    this.spec.set(manual ? character.spec : '');
+    this.role.set(manual ? character.role : 'unknown');
     this.rank.set(character.rank_override ?? 'auto');
     this.playerName.set(character.player_name ?? '');
   }
@@ -145,6 +160,7 @@ export class CharacterFormComponent implements OnInit {
     this.spec.set(spec);
     const option = findClass(this.character().class)?.specs.find((s) => s.spec === spec);
     if (option) this.role.set(option.role);
+    else this.role.set('unknown');
   }
 
   async onSubmit(): Promise<void> {

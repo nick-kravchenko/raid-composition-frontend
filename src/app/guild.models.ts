@@ -79,6 +79,10 @@ export interface Character {
   race: string;
   spec: string;
   role: CharacterRole;
+  /** Chosen by hand instead of following the imported talents. */
+  spec_manual?: boolean;
+  talents?: { name: string; points: number }[] | null;
+  talent_spec?: string | null;
   /** Effective rank: the override, or the automatic rank. */
   rank: CharacterRank;
   rank_override?: CharacterRank | null;
@@ -138,11 +142,13 @@ export interface WclGearItem {
   id: number;
   slot: number;
   permanentEnchant: number | null;
-  gems: {
-    icon: string;
-    id: number;
-    itemLevel: number;
-  }[] | null;
+  gems:
+    | {
+        icon: string;
+        id: number;
+        itemLevel: number;
+      }[]
+    | null;
 }
 
 export interface CharacterBattleNetSnapshot {

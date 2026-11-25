@@ -4,7 +4,7 @@ import { Character } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { CharacterFormComponent } from './character-form.component';
 describe('Character preference form', () => {
-  it('allows unset imported metadata preferences while keeping provider identity read-only', async () => {
+  it('keeps following talents and the rank mapping unless a choice is made', async () => {
     const character: Character = {
       id: 'character',
       guild_id: 'guild',
@@ -17,10 +17,13 @@ describe('Character preference form', () => {
       name: 'First Last',
       region: 'eu',
       server: null,
-      class: 'unknown',
+      class: 'warrior',
       race: 'unknown',
-      spec: '',
-      role: 'unknown',
+      spec: 'Fury',
+      role: 'melee',
+      spec_manual: false,
+      talents: [{ name: 'Fury', points: 41 }],
+      talent_spec: 'Fury',
       rank: 'alt',
       rank_override: null,
       automatic_rank: 'main',
@@ -41,7 +44,10 @@ describe('Character preference form', () => {
     ).map((label) => label.firstChild?.textContent?.trim());
     expect(labels).toEqual(['Spec', 'Role', 'Main / alt', 'Player name (until bound)']);
     expect(fixture.nativeElement.textContent).toContain('First Last');
-    expect(fixture.nativeElement.textContent).toContain('Unknown');
+    expect(fixture.nativeElement.textContent).toContain('Automatic (Fury)');
+    expect(fixture.nativeElement.textContent).toContain('Fury 41');
+    expect(fixture.componentInstance.spec()).toBe('');
+    expect(fixture.componentInstance.automatic()).toBe(true);
     expect(fixture.componentInstance.rank()).toBe('auto');
     expect(fixture.nativeElement.textContent).toContain('Automatic (Main)');
     fixture.componentInstance.rank.set('main');
@@ -52,5 +58,20 @@ describe('Character preference form', () => {
       rank: 'main',
       player_name: null,
     });
+
+    update.mockClear();
+    fixture.componentInstance.onSpecChange('Protection');
+    expect(fixture.componentInstance.role()).toBe('tank');
+    await fixture.componentInstance.onSubmit();
+    expect(update).toHaveBeenLastCalledWith(
+      'character',
+      expect.objectContaining({ spec: 'Protection', role: 'tank' }),
+    );
+    fixture.componentInstance.onSpecChange('');
+    await fixture.componentInstance.onSubmit();
+    expect(update).toHaveBeenLastCalledWith(
+      'character',
+      expect.objectContaining({ spec: '', role: 'unknown' }),
+    );
   });
 });
