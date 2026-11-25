@@ -1,8 +1,5 @@
 <section class="profile" aria-labelledby="profile-title">
-  <header>
-    <p class="rc-eyebrow">Account</p>
-    <h1 id="profile-title" class="rc-title">Your profile</h1>
-  </header>
+  <h1 id="profile-title" class="rc-sr">Your profile</h1>
   @switch (state().status) {
     @case ('loading') {
       <p class="rc-muted" role="status">Loading your profile…</p>

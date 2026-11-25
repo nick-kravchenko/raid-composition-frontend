@@ -24,9 +24,10 @@ import {
   realmLabel,
 } from '../battlenet.service';
 import { ImportStatusComponent } from '../shared/import-status.component';
+import { PageHeaderComponent } from '../shared/page-header.component';
 @Component({
   selector: 'rc-guilds',
-  imports: [RouterLink, TitleCasePipe, UpperCasePipe, ImportStatusComponent],
+  imports: [RouterLink, TitleCasePipe, UpperCasePipe, ImportStatusComponent, PageHeaderComponent],
   templateUrl: './guilds.component.html',
   styleUrl: './guilds.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

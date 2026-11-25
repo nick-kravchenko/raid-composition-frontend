@@ -5,10 +5,10 @@
   gap: 6px;
   height: 36px;
   padding: 0 16px;
-  border-radius: 4px;
+  border-radius: 6px;
   border: 1px solid transparent;
   font-size: var(--text-sm);
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-semibold);
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
@@ -95,11 +95,11 @@
 // ─── Ghost ─────────────────────────────────────────────────────────────────
 
 .btn-ghost {
-  background-color: var(--bg-elevated);
-  border-color: var(--border-default);
-  color: #fff;
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--text-primary);
 
-  &:hover { background-color: #5e6269; }
+  &:hover { background-color: rgba(255, 255, 255, 0.15); }
 }
 
 // ─── Success ───────────────────────────────────────────────────────────────

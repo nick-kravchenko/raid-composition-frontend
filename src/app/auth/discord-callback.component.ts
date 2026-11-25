@@ -11,14 +11,16 @@ type CallbackStatus = 'pending' | 'error';
   imports: [RouterLink],
   template: `
     <main class="auth-callback">
-      @if (status() === 'pending') {
-        <h1>Signing in with Discord...</h1>
-        <p>Keep this tab open while we finish your login.</p>
-      } @else {
-        <h1>{{ errorTitle() }}</h1>
-        <p>{{ errorMessage() }}</p>
-        <a routerLink="/">Back to home</a>
-      }
+      <div class="rc-panel">
+        @if (status() === 'pending') {
+          <h1>Signing in with Discord...</h1>
+          <p>Keep this tab open while we finish your login.</p>
+        } @else {
+          <h1>{{ errorTitle() }}</h1>
+          <p>{{ errorMessage() }}</p>
+          <a class="btn btn-cta" routerLink="/">Back to home</a>
+        }
+      </div>
     </main>
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -27,19 +29,23 @@ type CallbackStatus = 'pending' | 'error';
       .auth-callback {
         min-height: 100dvh;
         display: grid;
-        place-content: center;
-        gap: 0.75rem;
-        padding: 2rem;
-        text-align: center;
+        place-items: center;
+        padding: 24px;
+      }
+
+      .rc-panel {
+        display: grid;
+        justify-items: start;
+        gap: 12px;
+        width: min(100%, 440px);
       }
 
       h1 {
-        font-size: var(--text-2xl);
-        line-height: var(--leading-2xl);
+        font-size: var(--text-xl);
+        line-height: var(--leading-xl);
       }
 
-      p,
-      a {
+      p {
         color: var(--text-secondary);
       }
     `,

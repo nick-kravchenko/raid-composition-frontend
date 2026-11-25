@@ -13,28 +13,22 @@ import { AuthService } from '../auth/auth.service';
 import { RAID_SIZES, guildGames } from '../game-data';
 import { Composition, GameVersion, Guild } from '../guild.models';
 import { GuildService } from '../guild.service';
+import { PageHeaderComponent } from '../shared/page-header.component';
 import { CompositionService } from './composition.service';
 
 @Component({
   selector: 'rc-composition-list',
-  imports: [RouterLink],
+  imports: [PageHeaderComponent, RouterLink],
   template: `
     <div class="compositions-page">
-      <a class="rc-link" [routerLink]="['/guilds', guildId]">&larr; Back to guild</a>
-
       @if (unauthenticated()) {
         <p>Please sign in to view compositions.</p>
       } @else if (loadError()) {
         <p class="rc-notice rc-notice--error">{{ loadError() }}</p>
       } @else if (guild(); as g) {
-        <div class="rc-bar">
-          <header>
-            <p class="rc-eyebrow">{{ g.name }}</p>
-            <h1 class="rc-title">Compositions</h1>
-          </header>
-
+        <rc-page-header heading="Compositions" [crumbs]="crumbs()" [accent]="g.faction">
           @if (versions().length > 1) {
-            <div class="rc-tabs" role="tablist" aria-label="Game version">
+            <div actions class="rc-tabs" role="tablist" aria-label="Game version">
               @for (version of versions(); track version.value) {
                 <button
                   type="button"
@@ -47,7 +41,7 @@ import { CompositionService } from './composition.service';
               }
             </div>
           }
-        </div>
+        </rc-page-header>
 
         @if (actionError()) {
           <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
@@ -110,11 +104,7 @@ import { CompositionService } from './composition.service';
   styles: `
     .compositions-page {
       display: grid;
-      gap: 16px;
-      padding: 12px;
-    }
-    .rc-link {
-      justify-self: start;
+      gap: 14px;
     }
     .compositions-create {
       display: grid;
@@ -139,10 +129,11 @@ import { CompositionService } from './composition.service';
       padding: 14px 16px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 8px;
-      background: rgba(69, 73, 79, 0.55);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
     }
     .compositions-list li:hover {
-      background: rgba(94, 98, 105, 0.7);
+      background: rgba(48, 54, 61, 0.92);
     }
     .compositions-list a {
       display: grid;
@@ -169,6 +160,10 @@ export class CompositionListComponent implements OnInit {
   readonly sizes = RAID_SIZES;
 
   readonly guild = signal<Guild | null>(null);
+  readonly crumbs = computed(() => [
+    { label: 'Guilds', link: ['/guilds'] },
+    { label: this.guild()?.name ?? 'Guild', link: ['/guilds', this.guildId] },
+  ]);
   readonly versions = computed(() => guildGames(this.guild()));
   readonly compositions = signal<Composition[]>([]);
   readonly gameVersion = signal<GameVersion>('classicann');

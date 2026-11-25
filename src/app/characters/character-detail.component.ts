@@ -20,6 +20,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { CharacterService } from '../character.service';
 import { gameLabel } from '../battlenet.service';
+import { Crumb, PageHeaderComponent } from '../shared/page-header.component';
 import { specIcon } from '../game-data';
 import { CharacterDetail, WclGearItem } from '../guild.models';
 
@@ -48,13 +49,21 @@ const GEAR_SLOT_NAMES: Record<string, number> = {
 @Component({
   selector: 'rc-character-detail',
   standalone: true,
-  imports: [TitleCasePipe, UpperCasePipe, DecimalPipe, DatePipe],
+  imports: [PageHeaderComponent, TitleCasePipe, UpperCasePipe, DecimalPipe, DatePipe],
   templateUrl: './character-detail.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './character-detail.component.scss',
 })
 export class CharacterDetailComponent implements OnInit {
   readonly gameLabel = gameLabel;
+  crumbs(character: CharacterDetail): Crumb[] {
+    return character.guild_id
+      ? [
+          { label: 'Guilds', link: ['/guilds'] },
+          { label: 'Guild roster', link: ['/guilds', character.guild_id] },
+        ]
+      : [{ label: 'Guilds', link: ['/guilds'] }];
+  }
   icon(character: CharacterDetail): string {
     return specIcon(character.class, character.spec, character.role);
   }
@@ -144,12 +153,6 @@ export class CharacterDetailComponent implements OnInit {
     if (pct >= 50) return 'parse-blue';
     if (pct >= 25) return 'parse-green';
     return 'parse-gray';
-  }
-
-  onBack(): void {
-    if (isPlatformBrowser(this.platformId)) {
-      history.back();
-    }
   }
 
   async onRefreshBNet(): Promise<void> {

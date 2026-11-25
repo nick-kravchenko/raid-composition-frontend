@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { specIcon } from '../game-data';
+import { nameParts, specIcon } from '../game-data';
 import { Character } from '../guild.models';
 import { playerLabel } from './composition-editor';
 
@@ -10,7 +10,12 @@ import { playerLabel } from './composition-editor';
     @if (character(); as c) {
       <img class="tile-icon" [src]="'assets/icons/' + icon()" alt="" draggable="false" />
       <span class="tile-rank" [class.tile-rank--alt]="c.rank === 'alt'"></span>
-      <span class="tile-name" [style.color]="'var(--class-' + c.class + ')'">{{ c.name }}</span>
+      <span class="tile-name" [style.color]="'var(--class-' + c.class + ')'" [title]="c.name">
+        <span>{{ name()[0] }}</span>
+        @if (name()[1]; as lastName) {
+          <span>{{ lastName }}</span>
+        }
+      </span>
       @if (player(); as label) {
         <sup class="tile-player" data-html2canvas-ignore="true">{{ label }}</sup>
       }
@@ -26,7 +31,7 @@ import { playerLabel } from './composition-editor';
       padding: 4px 12px 4px 4px;
       background: #45494f;
       border: 1px solid #383838;
-      border-radius: 2px;
+      border-radius: 4px;
       cursor: default;
       font-weight: bold;
       user-select: none;
@@ -52,19 +57,28 @@ import { playerLabel } from './composition-editor';
       height: 8px;
       margin-right: 4px;
       border-radius: 50%;
-      background: green;
+      background: #22a322;
     }
     .tile-rank--alt {
-      background: yellow;
+      background: #f2e53a;
     }
     .tile-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
+      display: grid;
+      min-width: 0;
+      line-height: 1.15;
       text-shadow:
         -1px -1px 0 #0005,
         1px -1px 0 #0005,
         -1px 1px 0 #0005,
         1px 1px 0 #0005;
+    }
+    .tile-name span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tile-name span + span {
+      font-weight: var(--fw-medium);
+      opacity: 0.85;
     }
     .tile-player {
       position: absolute;
@@ -86,6 +100,7 @@ import { playerLabel } from './composition-editor';
 })
 export class CharacterTileComponent {
   readonly character = input<Character | null | undefined>(null);
+  readonly name = computed(() => nameParts(this.character() ?? { name: '' }));
   readonly icon = computed(() => {
     const c = this.character();
     return c ? specIcon(c.class, c.spec, c.role) : '';

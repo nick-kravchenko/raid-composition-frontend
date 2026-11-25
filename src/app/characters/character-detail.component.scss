@@ -1,11 +1,6 @@
 .character-detail-page {
   display: grid;
-  gap: 16px;
-  padding: 12px;
-}
-
-.character-detail-back {
-  justify-self: start;
+  gap: 14px;
 }
 
 .character-detail-auth-message,
@@ -27,23 +22,9 @@
   margin-top: 8px;
 }
 
-.character-detail-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-}
-
 .character-detail-icon {
   border: 1px solid #000;
   border-radius: 6px;
-}
-
-.character-detail-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
 }
 
 .character-detail-section-title {

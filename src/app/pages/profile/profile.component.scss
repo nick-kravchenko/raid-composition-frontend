@@ -7,7 +7,6 @@
   gap: 16px;
   max-width: 960px;
   margin-inline: auto;
-  padding: 12px;
 }
 
 .prompt {
@@ -117,4 +116,8 @@ dd {
   .connection-actions .btn {
     width: 100%;
   }
+}
+
+#connections-title {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }

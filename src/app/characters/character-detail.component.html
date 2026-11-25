@@ -1,44 +1,40 @@
 <div class="character-detail-page">
   @if (unauthenticated()) {
-    <p class="character-detail-auth-message">Please sign in to view character details.</p>
+    <p class="rc-panel character-detail-auth-message">Please sign in to view character details.</p>
   } @else if (loading()) {
-    <p class="character-detail-loading">Loading...</p>
+    <p class="rc-panel character-detail-loading">Loading...</p>
   } @else if (notFound()) {
-    <p class="character-detail-not-found">Character not found.</p>
+    <p class="rc-panel character-detail-not-found">Character not found.</p>
   } @else if (loadError()) {
-    <p class="character-detail-error">{{ loadError() }}</p>
+    <p class="rc-panel character-detail-error">{{ loadError() }}</p>
   } @else if (character(); as char) {
-    <button class="btn btn-ghost character-detail-back" type="button" (click)="onBack()">
-      &larr; Back
-    </button>
-
-    <header class="rc-panel character-detail-header">
+    <rc-page-header
+      [heading]="char.name"
+      [crumbs]="crumbs(char)"
+      [color]="'var(--class-' + char.class.toLowerCase() + ')'"
+    >
       <img
+        icon
         class="character-detail-icon"
         [src]="'assets/icons/' + icon(char)"
         width="64"
         height="64"
         alt=""
       />
-      <div>
-        <p class="rc-eyebrow">{{ gameLabel(char.game_version) }}</p>
-        <h1 class="rc-title" [style.color]="'var(--class-' + char.class.toLowerCase() + ')'">
-          {{ char.name }}
-        </h1>
-        <p class="character-detail-badges">
-          <span class="rc-badge">{{ char.class | titlecase }}</span>
-          <span class="rc-badge">{{ (char.spec | titlecase) || 'Spec not selected' }}</span>
-          <span class="rc-badge">{{ char.role | titlecase }}</span>
-          @for (tree of char.talents ?? []; track tree.name) {
-            <span class="rc-badge">{{ tree.name }} {{ tree.points }}</span>
-          }
-          <span class="rc-badge">{{ char.rank | titlecase }}</span>
-          <span class="rc-badge"
-            >{{ char.server ? char.server + ' · ' : '' }}{{ char.region | uppercase }}</span
-          >
-        </p>
-      </div>
-    </header>
+      <ng-container badges>
+        <span class="rc-badge rc-badge--gold">{{ gameLabel(char.game_version) }}</span>
+        <span class="rc-badge">{{ char.class | titlecase }}</span>
+        <span class="rc-badge">{{ (char.spec | titlecase) || 'No spec' }}</span>
+        <span class="rc-badge">{{ char.role | titlecase }}</span>
+        @for (tree of char.talents ?? []; track tree.name) {
+          <span class="rc-badge">{{ tree.name }} {{ tree.points }}</span>
+        }
+        <span class="rc-badge">{{ char.rank | titlecase }}</span>
+        <span class="rc-badge"
+          >{{ char.server ? char.server + ' · ' : '' }}{{ char.region | uppercase }}</span
+        >
+      </ng-container>
+    </rc-page-header>
 
     @if (char.battlenet; as bnet) {
       <section class="rc-panel character-detail-bnet">

@@ -546,6 +546,8 @@ describe('GuildDetailComponent roster view', () => {
     const el: HTMLElement = fixture.nativeElement;
     const component = fixture.componentInstance;
 
+    expect(component.nameParts({ ...forever, name: 'Krava Druid' })).toEqual(['Krava', 'Druid']);
+    expect(component.nameParts({ ...forever, name: 'Kravá' })).toEqual(['Kravá', '']);
     expect(component.gameVersion()).toBe('forever');
     expect(el.querySelector('[role=tab]')).toBeNull();
     expect(el.textContent).toContain('WoW Forever');
@@ -553,6 +555,13 @@ describe('GuildDetailComponent roster view', () => {
     expect(component.applicants()).toHaveLength(1);
     expect(component.listedMembers().map((m) => m.user_id)).toEqual(['m']);
 
+    component.roleFilter.set('tank');
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.tile')).toHaveLength(0);
+    component.roleFilter.set('melee');
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.tile')).toHaveLength(2);
+    component.roleFilter.set(null);
     component.search.set('lazy');
     fixture.detectChanges();
     expect(el.querySelectorAll('.tile')).toHaveLength(1);

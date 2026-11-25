@@ -1,8 +1,5 @@
 <div class="guilds-page">
-  <header>
-    <p class="rc-eyebrow">Roster</p>
-    <h1 class="rc-title">Guilds</h1>
-  </header>
+  <rc-page-header heading="Guilds" />
   @switch (authState().status) {
     @case ('loading') {
       <p class="rc-muted" role="status">Loading your session…</p>

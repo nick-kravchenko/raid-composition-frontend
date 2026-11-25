@@ -1,6 +1,4 @@
 <div class="guild-page">
-  <a class="rc-link" [routerLink]="['/guilds']">&larr; Back to Guilds</a>
-
   @if (authState().status === 'error') {
     <div class="rc-panel">
       <p role="alert">Your session could not be loaded. Open your profile to retry.</p>
@@ -13,35 +11,34 @@
   } @else if (guild() === null) {
     <p class="rc-muted">Loading&hellip;</p>
   } @else {
-    <header class="rc-panel guild-hero guild-hero--{{ guild()!.faction }}">
-      <div class="guild-hero-text">
-        <p class="rc-eyebrow">Guild</p>
-        <h1 class="rc-title">{{ guild()!.name }}</h1>
-        <p class="guild-badges">
-          <span class="rc-badge rc-badge--{{ guild()!.faction }}">{{
-            guild()!.faction | titlecase
-          }}</span>
-          @for (version of gameVersions(); track version.value) {
-            @if (version.label !== guild()!.realm) {
-              <span class="rc-badge">{{ version.label }}</span>
-            }
+    <rc-page-header [heading]="guild()!.name" [crumbs]="crumbs" [accent]="guild()!.faction">
+      <ng-container badges>
+        <span class="rc-badge rc-badge--{{ guild()!.faction }}">{{
+          guild()!.faction | titlecase
+        }}</span>
+        @for (version of gameVersions(); track version.value) {
+          @if (version.label !== guild()!.realm) {
+            <span class="rc-badge">{{ version.label }}</span>
           }
-          <span class="rc-badge"
-            >{{ realmLabel(guild()!.realm) }} · {{ guild()!.region | uppercase }}</span
+        }
+        <span class="rc-badge"
+          >{{ realmLabel(guild()!.realm) }} · {{ guild()!.region | uppercase }}</span
+        >
+        @if (guild()!.membership_role) {
+          <span class="rc-badge rc-badge--gold"
+            >Your role: {{ guild()!.membership_role | titlecase }}</span
           >
-          @if (guild()!.membership_role) {
-            <span class="rc-badge rc-badge--gold"
-              >Your role: {{ guild()!.membership_role | titlecase }}</span
-            >
-          }
-        </p>
-      </div>
+        }
+      </ng-container>
       @if (!isApplicant()) {
-        <a class="btn btn-cta btn--lg" [routerLink]="['/guilds', guild()!.id, 'compositions']"
+        <a
+          actions
+          class="btn btn-cta btn--lg"
+          [routerLink]="['/guilds', guild()!.id, 'compositions']"
           >Compositions</a
         >
       }
-    </header>
+    </rc-page-header>
 
     @if (actionError()) {
       <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
@@ -76,11 +73,21 @@
           </div>
           @if (versionCount(gameVersion()) > 0) {
             <div class="rc-bar roster-tools">
-              <p class="guild-badges">
-                @for (item of roleCounts(); track item.label) {
-                  <span class="rc-badge">{{ item.label }} {{ item.count }}</span>
+              <div class="role-chips" role="group" aria-label="Filter by role">
+                @for (item of roleCounts(); track item.value) {
+                  <button
+                    type="button"
+                    class="role-chip"
+                    [attr.aria-pressed]="roleFilter() === item.value"
+                    (click)="roleFilter.set(roleFilter() === item.value ? null : item.value)"
+                  >
+                    @if (item.value !== 'unknown') {
+                      <img [src]="'assets/icons/icon_' + item.value + '.png'" alt="" />
+                    }
+                    {{ item.label }} <strong>{{ item.count }}</strong>
+                  </button>
                 }
-              </p>
+              </div>
               <input
                 type="text"
                 class="roster-search"
@@ -94,26 +101,33 @@
 
           @if (groupedByClass().length === 0) {
             <p class="rc-muted">
-              {{ search() ? 'No characters match your search.' : 'No characters found.' }}
+              {{
+                search() || roleFilter()
+                  ? 'No characters match your search.'
+                  : 'No characters found.'
+              }}
             </p>
           }
           @for (group of groupedByClass(); track group.className) {
             <section>
               <h3 class="roster-class" [style.color]="classColor(group.className)">
+                <img [src]="'assets/icons/' + classIcon(group.className)" alt="" />
                 {{ group.className | titlecase }}
                 <span class="rc-muted">{{ group.characters.length }}</span>
               </h3>
               <ul class="roster-grid">
                 @for (character of group.characters; track character.id) {
-                  <li class="tile">
+                  <li class="tile" [style.--class-color]="classColor(character.class)">
                     <a class="tile-link" [routerLink]="['/characters', character.id]">
                       <img
                         class="tile-icon"
                         [src]="'assets/icons/' + characterIcon(character)"
+                        [title]="character.spec || 'No spec'"
                         width="36"
                         height="36"
                         alt=""
                       />
+                      <span class="rc-sr">{{ character.spec || 'No spec' }}</span>
                       <span class="tile-text">
                         <span class="tile-name" [style.color]="classColor(character.class)">
                           <span
@@ -122,24 +136,32 @@
                             [title]="rankTitle(character)"
                           ></span
                           ><span class="rc-sr">{{ character.rank }}</span
-                          ><span class="tile-ellipsis">{{ character.name }}</span>
+                          ><span class="tile-ellipsis">{{ nameParts(character)[0] }}</span>
                         </span>
-                        <span class="tile-sub tile-ellipsis"
-                          >{{ character.spec || 'Spec not selected' }}
-                          @if (characterPlayer(character); as player) {
-                            · {{ player }}
-                          }
-                        </span>
+                        @if (nameParts(character)[1]; as lastName) {
+                          <span
+                            class="tile-lastname tile-ellipsis"
+                            [style.color]="classColor(character.class)"
+                            >{{ lastName }}</span
+                          >
+                        }
+                      </span>
+                      <span class="tile-side">
+                        @if (character.guild_rank !== null && character.guild_rank !== undefined) {
+                          <span class="tile-ellipsis" [title]="guildRank(character)">
+                            <span class="rc-sr"
+                              >In-game guild rank: {{ guildRank(character) }}</span
+                            >
+                            <span aria-hidden="true">{{ guildRank(character) }}</span>
+                          </span>
+                        }
+                        @if (characterPlayer(character); as player) {
+                          <span class="tile-player tile-ellipsis" [title]="player">{{
+                            player
+                          }}</span>
+                        }
                       </span>
                     </a>
-                    @if (character.guild_rank !== null && character.guild_rank !== undefined) {
-                      <span class="tile-guild-rank">
-                        <span class="rc-sr">In-game guild rank: {{ guildRank(character) }}</span>
-                        <span aria-hidden="true" [title]="guildRank(character)">{{
-                          guildRank(character)
-                        }}</span>
-                      </span>
-                    }
                     @if (character.can_manage) {
                       <button
                         class="tile-edit"

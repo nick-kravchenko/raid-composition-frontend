@@ -1,7 +1,13 @@
 // Shared page furniture: dark panels on the glass layout, gold eyebrows, badges and tabs.
+:root {
+  --panel: rgba(26, 30, 35, 0.84);
+}
+
 .rc-panel {
   padding: 20px;
-  background: rgba(24, 28, 33, 0.72);
+  background: var(--panel);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 10px;
 }
@@ -42,6 +48,23 @@
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+.rc-crumb {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--text-primary);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
   }
 }
 

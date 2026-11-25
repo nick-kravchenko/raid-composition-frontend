@@ -1,8 +1,12 @@
 $gold: #f7b801;
 $muted: #9d9d9d;
 
-a {
-  color: $gold;
+.editor-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: $muted;
 }
 .editor-message {
   margin-bottom: 8px;
@@ -40,10 +44,6 @@ a {
     display: block;
     margin-bottom: 3px;
     color: $muted;
-  }
-  select {
-    height: 24px;
-    padding: 0 2px;
   }
 }
 .editor-role-filters {
@@ -222,7 +222,7 @@ a {
     height: 5rem;
     background: #45494f;
     border: 1px solid #383838;
-    border-radius: 2px;
+    border-radius: 6px;
     color: $gold;
     cursor: pointer;
     font-size: 2em;

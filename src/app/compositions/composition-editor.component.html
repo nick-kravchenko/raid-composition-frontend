@@ -1,14 +1,19 @@
-<div class="editor">
+<div class="editor rc-panel">
   @if (unauthenticated()) {
     <p class="editor-message">Please sign in to view this composition.</p>
   } @else if (loadError()) {
     <p class="editor-message editor-message--error">{{ loadError() }}</p>
-    <a [routerLink]="['/guilds', guildId, 'compositions']">Back to compositions</a>
+    <a class="btn btn-ghost" [routerLink]="['/guilds', guildId, 'compositions']">Compositions</a>
   } @else if (composition() === null) {
     <p class="editor-message">Loading&hellip;</p>
   } @else {
     <header class="editor-header">
-      <a [routerLink]="['/guilds', guildId, 'compositions']">&larr; Compositions</a>
+      <nav class="editor-crumbs" aria-label="Breadcrumb">
+        <a class="rc-crumb" [routerLink]="['/guilds', guildId]">{{ guild()?.name }}</a>
+        <span aria-hidden="true">/</span>
+        <a class="rc-crumb" [routerLink]="['/guilds', guildId, 'compositions']">Compositions</a>
+        <span aria-hidden="true">/</span>
+      </nav>
       @if (canEdit()) {
         <input
           class="editor-name"

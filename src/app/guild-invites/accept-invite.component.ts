@@ -15,22 +15,24 @@ type AcceptInviteStatus = 'loading' | 'success' | 'error' | 'needs-auth' | 'alre
   imports: [RouterLink],
   template: `
     <main class="accept-invite">
-      @if (status() === 'loading') {
-        <h1>Joining guild...</h1>
-      } @else if (status() === 'success') {
-        <h1>You have joined {{ guild()!.name }}!</h1>
-        <p>A guild admin needs to approve you before you can see the roster.</p>
-        <a [routerLink]="['/guilds', guild()!.id]">Go to guild</a>
-      } @else if (status() === 'error') {
-        <h1>Failed to join guild. The invite link may be invalid or expired.</h1>
-        <a routerLink="/guilds">Back to guilds</a>
-      } @else if (status() === 'already-member') {
-        <h1>You are already a member of this guild.</h1>
-        <a routerLink="/guilds">Back to guilds</a>
-      } @else if (status() === 'needs-auth') {
-        <h1>Sign in to accept this guild invite.</h1>
-        <button class="btn btn-cta" type="button" (click)="onLogin()">Login with Discord</button>
-      }
+      <div class="rc-panel">
+        @if (status() === 'loading') {
+          <h1>Joining guild...</h1>
+        } @else if (status() === 'success') {
+          <h1>You have joined {{ guild()!.name }}!</h1>
+          <p>A guild admin needs to approve you before you can see the roster.</p>
+          <a class="btn btn-cta" [routerLink]="['/guilds', guild()!.id]">Go to guild</a>
+        } @else if (status() === 'error') {
+          <h1>Failed to join guild. The invite link may be invalid or expired.</h1>
+          <a class="btn btn-cta" routerLink="/guilds">Your guilds</a>
+        } @else if (status() === 'already-member') {
+          <h1>You are already a member of this guild.</h1>
+          <a class="btn btn-cta" routerLink="/guilds">Your guilds</a>
+        } @else if (status() === 'needs-auth') {
+          <h1>Sign in to accept this guild invite.</h1>
+          <button class="btn btn-cta" type="button" (click)="onLogin()">Login with Discord</button>
+        }
+      </div>
     </main>
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -39,24 +41,24 @@ type AcceptInviteStatus = 'loading' | 'success' | 'error' | 'needs-auth' | 'alre
       .accept-invite {
         min-height: 100dvh;
         display: grid;
-        place-content: center;
-        gap: 0.75rem;
-        padding: 2rem;
-        text-align: center;
+        place-items: center;
+        padding: 24px;
+      }
+
+      .rc-panel {
+        display: grid;
+        justify-items: start;
+        gap: 12px;
+        width: min(100%, 440px);
       }
 
       h1 {
-        font-size: var(--text-2xl);
-        line-height: var(--leading-2xl);
+        font-size: var(--text-xl);
+        line-height: var(--leading-xl);
       }
 
       p {
         color: var(--text-secondary);
-      }
-
-      a {
-        color: var(--accent);
-        font-weight: var(--fw-semibold);
       }
     `,
   ],

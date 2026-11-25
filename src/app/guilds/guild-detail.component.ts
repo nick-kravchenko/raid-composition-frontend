@@ -24,10 +24,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { CHARACTER_ROLES, guildGames, specIcon } from '../game-data';
-import { Character, GameVersion, Guild, GuildMember } from '../guild.models';
+import { CHARACTER_ROLES, findClass, guildGames, nameParts, specIcon } from '../game-data';
+import { Character, CharacterRole, GameVersion, Guild, GuildMember } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { CharacterFormComponent } from './character-form.component';
+import { PageHeaderComponent } from '../shared/page-header.component';
 import { RankMappingComponent } from './rank-mapping.component';
 
 @Component({
@@ -40,6 +41,7 @@ import { RankMappingComponent } from './rank-mapping.component';
     UpperCasePipe,
     CharacterFormComponent,
     ImportStatusComponent,
+    PageHeaderComponent,
     RankMappingComponent,
   ],
   templateUrl: './guild-detail.component.html',
@@ -97,6 +99,8 @@ export class GuildDetailComponent implements OnInit {
   editingCharacter = signal<Character | null>(null);
   releasingCharacterId = signal<string | null>(null);
   search = signal('');
+  roleFilter = signal<CharacterRole | null>(null);
+  readonly crumbs = [{ label: 'Guilds', link: ['/guilds'] }];
 
   isAdmin = computed(() => this.guild()?.membership_role === 'admin');
   isApplicant = computed(() => this.guild()?.membership_role === 'applicant');
@@ -119,6 +123,7 @@ export class GuildDetailComponent implements OnInit {
   roleCounts = computed(() =>
     [...CHARACTER_ROLES, { value: 'unknown' as const, label: 'No role' }]
       .map(({ value, label }) => ({
+        value,
         label,
         count: this.versionCharacters().filter((c) => c.role === value).length,
       }))
@@ -129,6 +134,7 @@ export class GuildDetailComponent implements OnInit {
     const term = this.search().trim().toLowerCase();
     const map = new Map<string, Character[]>();
     for (const c of this.versionCharacters()) {
+      if (this.roleFilter() && c.role !== this.roleFilter()) continue;
       const text = `${c.name} ${c.spec} ${this.characterPlayer(c) ?? ''}`.toLowerCase();
       if (term && !text.includes(term)) continue;
       const key = c.class;
@@ -409,6 +415,12 @@ export class GuildDetailComponent implements OnInit {
 
   classColor(className: string): string {
     return `var(--class-${className.toLowerCase()}, var(--text-primary))`;
+  }
+
+  readonly nameParts = nameParts;
+
+  classIcon(className: string): string {
+    return findClass(className)?.icon ?? 'unknown-class.svg';
   }
 
   characterIcon(character: Character): string {
