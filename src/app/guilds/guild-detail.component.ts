@@ -24,7 +24,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { CHARACTER_ROLES, GAME_VERSIONS, specIcon } from '../game-data';
+import { CHARACTER_ROLES, guildGames, specIcon } from '../game-data';
 import { Character, GameVersion, Guild, GuildMember } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { CharacterFormComponent } from './character-form.component';
@@ -88,7 +88,8 @@ export class GuildDetailComponent implements OnInit {
   generatingInvite = signal(false);
   promotingUserId = signal<string | null>(null);
   unauthenticated = signal(false);
-  readonly gameVersions = GAME_VERSIONS;
+  /** More than one only for older guilds that hold characters of both games. */
+  readonly gameVersions = computed(() => guildGames(this.guild()));
   gameVersion = signal<GameVersion>('classicann');
   actionError = signal<string | null>(null);
   inviteCopied = signal(false);
@@ -186,7 +187,10 @@ export class GuildDetailComponent implements OnInit {
       this.guild.set(guild);
       this.members.set(members);
       this.characters.set(characters);
-      // Open the game this guild actually plays.
+      // Open a game this guild plays, preferably one with characters.
+      const [first] = this.gameVersions();
+      if (!this.gameVersions().some((version) => version.value === this.gameVersion()))
+        this.gameVersion.set(first.value);
       if (characters.length > 0 && this.versionCount(this.gameVersion()) === 0)
         this.gameVersion.set(characters[0].game_version);
       if (guild.membership_role !== 'applicant') await this.loadSync(generation);

@@ -21,6 +21,11 @@
           <span class="rc-badge rc-badge--{{ guild()!.faction }}">{{
             guild()!.faction | titlecase
           }}</span>
+          @for (version of gameVersions(); track version.value) {
+            @if (version.label !== guild()!.realm) {
+              <span class="rc-badge">{{ version.label }}</span>
+            }
+          }
           <span class="rc-badge"
             >{{ realmLabel(guild()!.realm) }} · {{ guild()!.region | uppercase }}</span
           >
@@ -52,18 +57,22 @@
         <section class="rc-panel roster" aria-labelledby="roster-title">
           <div class="rc-bar">
             <h2 id="roster-title" class="rc-heading">Characters</h2>
-            <div class="rc-tabs" role="tablist" aria-label="Game version">
-              @for (version of gameVersions; track version.value) {
-                <button
-                  type="button"
-                  role="tab"
-                  [attr.aria-selected]="gameVersion() === version.value"
-                  (click)="gameVersion.set(version.value); onCharacterFormCancelled()"
-                >
-                  {{ version.label }} ({{ versionCount(version.value) }})
-                </button>
-              }
-            </div>
+            @if (gameVersions().length > 1) {
+              <div class="rc-tabs" role="tablist" aria-label="Game version">
+                @for (version of gameVersions(); track version.value) {
+                  <button
+                    type="button"
+                    role="tab"
+                    [attr.aria-selected]="gameVersion() === version.value"
+                    (click)="gameVersion.set(version.value); onCharacterFormCancelled()"
+                  >
+                    {{ version.label }} ({{ versionCount(version.value) }})
+                  </button>
+                }
+              </div>
+            } @else {
+              <span class="rc-badge">{{ versionCount(gameVersion()) }}</span>
+            }
           </div>
           @if (versionCount(gameVersion()) > 0) {
             <div class="rc-bar roster-tools">

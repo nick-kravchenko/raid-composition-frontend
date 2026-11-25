@@ -56,6 +56,12 @@ type DragSource =
 
 type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'conflict' | 'error';
 
+/** Imported characters have no role until someone sets it; they match any filter of their class. */
+function matchesRoleFilter(character: Character, keys: ReadonlySet<string>): boolean {
+  if (character.role !== 'unknown') return keys.has(`${character.class}_${character.role}`);
+  return [...keys].some((key) => key.startsWith(`${character.class}_`));
+}
+
 const AUTOSAVE_DELAY_MS = 500;
 const HIGHLIGHT_MS = 2000;
 const COPIED_MS = 2000;
@@ -127,7 +133,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
     return this.characters()
       .filter((c) => isAvailable(raids, c, roster))
       .filter((c) => !rank || c.rank === rank)
-      .filter((c) => keys.size === 0 || keys.has(`${c.class}_${c.role}`))
+      .filter((c) => keys.size === 0 || matchesRoleFilter(c, keys))
       .sort((a, b) => a.class.localeCompare(b.class) || a.name.localeCompare(b.name));
   });
 
@@ -182,6 +188,11 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
           : 'Failed to load composition. Please try again.',
       );
     }
+  }
+
+  clearFilters(): void {
+    this.rankFilter.set('');
+    this.roleFilterKeys.set(new Set());
   }
 
   // Rendering helpers

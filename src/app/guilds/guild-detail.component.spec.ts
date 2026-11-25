@@ -168,6 +168,7 @@ describe('GuildDetailComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelectorAll('[role=tab]')).toHaveLength(2);
     expect(fixture.nativeElement.textContent).toContain('Char-tbc');
     expect(fixture.nativeElement.textContent).not.toContain('Char-frv');
 
@@ -523,7 +524,7 @@ describe('GuildDetailComponent roster view', () => {
         {
           provide: GuildService,
           useValue: {
-            getGuild: () => of(makeGuild('admin')),
+            getGuild: () => of({ ...makeGuild('admin'), game_versions: ['forever'] }),
             listMembers: () => of([stubMember, { ...stubMember, user_id: 'm', role: 'raider' }]),
             listCharacters: () => of([forever, other]),
           },
@@ -546,6 +547,8 @@ describe('GuildDetailComponent roster view', () => {
     const component = fixture.componentInstance;
 
     expect(component.gameVersion()).toBe('forever');
+    expect(el.querySelector('[role=tab]')).toBeNull();
+    expect(el.textContent).toContain('WoW Forever');
     expect(el.querySelectorAll('.tile')).toHaveLength(2);
     expect(component.applicants()).toHaveLength(1);
     expect(component.listedMembers().map((m) => m.user_id)).toEqual(['m']);

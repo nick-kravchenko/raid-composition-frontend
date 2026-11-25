@@ -1,9 +1,17 @@
-import { CharacterRole, GameVersion } from './guild.models';
+import { CharacterRole, GameVersion, Guild } from './guild.models';
 
 export const GAME_VERSIONS: { value: GameVersion; label: string }[] = [
   { value: 'classicann', label: 'TBC Anniversary' },
   { value: 'forever', label: 'WoW Forever' },
 ];
+
+/** A guild's games; both when nothing is known about it yet. */
+export function guildGames(guild: Guild | null): { value: GameVersion; label: string }[] {
+  const known = guild?.game_versions ?? [];
+  return known.length > 0
+    ? GAME_VERSIONS.filter((version) => known.includes(version.value))
+    : GAME_VERSIONS;
+}
 
 export const RAID_SIZES = [10, 20, 25, 40] as const;
 export const REGIONS = ['eu', 'us', 'kr', 'tw', 'cn'] as const;

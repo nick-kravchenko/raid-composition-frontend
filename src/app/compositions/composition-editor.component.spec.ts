@@ -106,6 +106,28 @@ describe('CompositionEditorComponent', () => {
     expect(ids).toEqual(['b']);
   });
 
+  it('keeps characters without a role visible under filters of their class', async () => {
+    await setup('admin');
+    const base = component.characters()[0];
+    component.characters.set([
+      { ...base, id: 'unset', class: 'mage', role: 'unknown' },
+      { ...base, id: 'healer', class: 'priest', role: 'heal' },
+      { ...base, id: 'shadow', class: 'priest', role: 'ranged' },
+    ]);
+    const shown = () => component.availableCharacters().map((c) => c.id);
+    component.toggleRoleFilter(component.roleFilters.find((f) => f.key === 'mage_ranged')!);
+    expect(shown()).toEqual(['unset']);
+    component.toggleRoleFilter(component.roleFilters.find((f) => f.key === 'priest_heal')!);
+    expect(shown().sort()).toEqual(['healer', 'unset']);
+    component.toggleRoleFilter(component.roleFilters.find((f) => f.key === 'mage_ranged')!);
+    expect(shown()).toEqual(['healer']);
+    component.rankFilter.set(base.rank === 'main' ? 'alt' : 'main');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No characters match these filters.');
+    component.clearFilters();
+    expect(shown()).toHaveLength(3);
+  });
+
   it('autosaves edits with the current revision, debounced', async () => {
     await setup('officer');
 

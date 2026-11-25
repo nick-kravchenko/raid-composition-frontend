@@ -57,9 +57,9 @@
           <label>
             Rank
             <select [value]="rankFilter()" (change)="rankFilter.set($any($event.target).value)">
-              <option value="">All</option>
-              <option value="main">Main</option>
-              <option value="alt">Alt</option>
+              <option value="" [selected]="rankFilter() === ''">All</option>
+              <option value="main" [selected]="rankFilter() === 'main'">Main</option>
+              <option value="alt" [selected]="rankFilter() === 'alt'">Alt</option>
             </select>
           </label>
           <div class="editor-role-filters">
@@ -91,7 +91,18 @@
                 />
               </li>
             } @empty {
-              <li class="editor-muted">No characters available.</li>
+              <li class="editor-muted">
+                @if (characters().length === 0) {
+                  This guild has no {{ versionLabel() }} characters.
+                } @else if (rankFilter() || roleFilterKeys().size > 0) {
+                  No characters match these filters.
+                  <button class="btn btn-ghost btn--sm" type="button" (click)="clearFilters()">
+                    Clear filters
+                  </button>
+                } @else {
+                  All characters are placed.
+                }
+              </li>
             }
           </ul>
         </aside>

@@ -14,6 +14,8 @@ export interface Guild {
   updated_at: string;
   deleted_at: string | null;
   membership_role: GuildRole | null;
+  /** Games this guild is imported for or has characters in. */
+  game_versions?: GameVersion[];
 }
 
 export interface GuildMemberDiscord {

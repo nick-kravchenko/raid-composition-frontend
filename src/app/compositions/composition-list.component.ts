@@ -10,7 +10,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { GAME_VERSIONS, RAID_SIZES } from '../game-data';
+import { RAID_SIZES, guildGames } from '../game-data';
 import { Composition, GameVersion, Guild } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { CompositionService } from './composition.service';
@@ -33,18 +33,20 @@ import { CompositionService } from './composition.service';
             <h1 class="rc-title">Compositions</h1>
           </header>
 
-          <div class="rc-tabs" role="tablist" aria-label="Game version">
-            @for (version of versions; track version.value) {
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="gameVersion() === version.value"
-                (click)="gameVersion.set(version.value)"
-              >
-                {{ version.label }}
-              </button>
-            }
-          </div>
+          @if (versions().length > 1) {
+            <div class="rc-tabs" role="tablist" aria-label="Game version">
+              @for (version of versions(); track version.value) {
+                <button
+                  type="button"
+                  role="tab"
+                  [attr.aria-selected]="gameVersion() === version.value"
+                  (click)="gameVersion.set(version.value)"
+                >
+                  {{ version.label }}
+                </button>
+              }
+            </div>
+          }
         </div>
 
         @if (actionError()) {
@@ -77,7 +79,7 @@ import { CompositionService } from './composition.service';
         }
 
         @if (visible().length === 0) {
-          <p class="rc-muted">No compositions for this game version yet.</p>
+          <p class="rc-muted">No compositions yet.</p>
         } @else {
           <ul class="compositions-list">
             @for (composition of visible(); track composition.id) {
@@ -164,10 +166,10 @@ export class CompositionListComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly guildId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
-  readonly versions = GAME_VERSIONS;
   readonly sizes = RAID_SIZES;
 
   readonly guild = signal<Guild | null>(null);
+  readonly versions = computed(() => guildGames(this.guild()));
   readonly compositions = signal<Composition[]>([]);
   readonly gameVersion = signal<GameVersion>('classicann');
   readonly unauthenticated = signal(false);
@@ -182,7 +184,9 @@ export class CompositionListComponent implements OnInit {
     return role === 'admin' || role === 'officer';
   });
   readonly visible = computed(() =>
-    this.compositions().filter((c) => c.game_version === this.gameVersion()),
+    this.compositions().filter(
+      (c) => this.versions().length === 1 || c.game_version === this.gameVersion(),
+    ),
   );
 
   async ngOnInit(): Promise<void> {
@@ -209,8 +213,11 @@ export class CompositionListComponent implements OnInit {
       }
       this.guild.set(guild);
       this.compositions.set(compositions);
+      // New compositions must be for a game this guild plays, or they would have no characters.
+      if (!this.versions().some((version) => version.value === this.gameVersion()))
+        this.gameVersion.set(this.versions()[0].value);
       // Open a game that has compositions.
-      if (compositions.length > 0 && this.visible().length === 0)
+      if (this.versions().length > 1 && compositions.length > 0 && this.visible().length === 0)
         this.gameVersion.set(compositions[0].game_version);
     } catch {
       this.loadError.set('Failed to load compositions. Please try again.');
