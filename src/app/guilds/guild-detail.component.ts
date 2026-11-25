@@ -390,6 +390,10 @@ export class GuildDetailComponent implements OnInit {
     }
   }
 
+  guildRank(character: Character): string {
+    return character.guild_rank_name || `Rank ${(character.guild_rank ?? 0) + 1}`;
+  }
+
   rankTitle(character: Character): string {
     const label = character.rank === 'main' ? 'Main' : 'Alt';
     return character.rank_override ? `${label} (set by hand)` : label;

@@ -147,7 +147,7 @@ In-game guild ranks set site roles on every complete roster refresh: the two hig
 
 ### Import a guild
 
-`POST /api/v1/guilds/import` with the `discovery_id` of a suggestion from `GET /api/v1/guilds/discovery`. If you are the manually assigned admin of a site guild that matches, the import attaches to it and its compositions keep working; otherwise it creates a new site guild, and matching characters move there and leave the compositions of their previous site guild. The server rechecks character ownership and requires one of the two highest in-game ranks. Roster characters that conflict with existing records are skipped and reported; guild leaders can release an owner Battle.net has not verified; spec, role and main/alt stay editable. Leaders map in-game ranks to main or alt per game on the guild page; a character set to Main or Alt by hand ignores the mapping until it is set back to Automatic.
+`POST /api/v1/guilds/import` with the `discovery_id` of a suggestion from `GET /api/v1/guilds/discovery`. If you are the manually assigned admin of a site guild that matches, the import attaches to it and its compositions keep working; otherwise it creates a new site guild, and matching characters move there and leave the compositions of their previous site guild. The server rechecks character ownership and requires one of the two highest in-game ranks. Roster characters that conflict with existing records are skipped and reported; guild leaders can release an owner Battle.net has not verified; spec, role and main/alt stay editable. Leaders name in-game ranks and map them to main or alt per game on the guild page; a character set to Main or Alt by hand ignores the mapping until it is set back to Automatic.
 
 ### Invite flow
 

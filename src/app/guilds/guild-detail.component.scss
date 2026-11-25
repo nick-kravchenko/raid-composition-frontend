@@ -164,6 +164,10 @@
   color: #b9bdc3;
   font-size: var(--text-xs);
   white-space: nowrap;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
 }
 
 .tile-edit {

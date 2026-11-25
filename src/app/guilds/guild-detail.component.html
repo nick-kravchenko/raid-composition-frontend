@@ -125,13 +125,10 @@
                     </a>
                     @if (character.guild_rank !== null && character.guild_rank !== undefined) {
                       <span class="tile-guild-rank">
-                        <span class="rc-sr"
-                          >In-game guild rank:
-                          {{ character.guild_rank_name || character.guild_rank! + 1 }}</span
-                        >
-                        <span aria-hidden="true"
-                          >Rank {{ character.guild_rank_name || character.guild_rank! + 1 }}</span
-                        >
+                        <span class="rc-sr">In-game guild rank: {{ guildRank(character) }}</span>
+                        <span aria-hidden="true" [title]="guildRank(character)">{{
+                          guildRank(character)
+                        }}</span>
                       </span>
                     }
                     @if (character.can_manage) {

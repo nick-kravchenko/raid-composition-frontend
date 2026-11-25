@@ -7,7 +7,6 @@ import { API_BASE } from './app.tokens';
 import {
   Character,
   CharacterPreferences,
-  CharacterRank,
   GameVersion,
   GuildRank,
   CharactersResponse,
@@ -18,6 +17,7 @@ import {
   GuildMembersResponse,
   GuildResponse,
   GuildsResponse,
+  RankMapping,
 } from './guild.models';
 
 @Injectable({ providedIn: 'root' })
@@ -74,11 +74,11 @@ export class GuildService {
       .pipe(map((res) => res.ranks));
   }
 
-  /** Replaces the mapping of one game. */
+  /** Replaces the rank names and mapping of one game. */
   saveRanks(
     guildId: string,
     gameVersion: GameVersion,
-    mappings: { guild_rank: number; character_rank: CharacterRank }[],
+    mappings: RankMapping[],
   ): Observable<GuildRank[]> {
     return this.http
       .put<{ ranks: GuildRank[] }>(

@@ -197,7 +197,7 @@ describe('GuildDetailComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.guild-detail-character-owner')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Lazykit');
-    expect(fixture.nativeElement.textContent).toContain('In-game guild rank: 2');
+    expect(fixture.nativeElement.textContent).toContain('In-game guild rank: Rank 2');
     expect(fixture.nativeElement.textContent).not.toContain('Add character');
   });
 

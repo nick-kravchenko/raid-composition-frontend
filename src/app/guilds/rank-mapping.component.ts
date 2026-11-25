@@ -10,10 +10,15 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { CharacterRank, GameVersion, GuildRank } from '../guild.models';
+import { CharacterRank, GameVersion, GuildRank, RankMapping } from '../guild.models';
 import { GuildService } from '../guild.service';
 
-/** Leaders choose which in-game ranks count as mains. Manual overrides are unaffected. */
+interface RankEdit {
+  name: string;
+  rank: CharacterRank | '';
+}
+
+/** Leaders name in-game ranks and choose which count as mains. Manual overrides are unaffected. */
 @Component({
   selector: 'rc-rank-mapping',
   template: `
@@ -31,40 +36,47 @@ import { GuildService } from '../guild.service';
       } @else {
         <form (submit)="$event.preventDefault(); save()">
           @for (row of rows(); track row.guild_rank) {
-            <label>
-              <span class="rank">
-                <strong>{{ row.guild_rank_name || 'Rank ' + (row.guild_rank + 1) }}</strong>
-                <span class="rc-muted">
-                  {{ row.character_count }}
-                  @if (row.examples.length > 0) {
-                    · {{ row.examples.join(', ') }}{{ row.character_count > 3 ? '…' : '' }}
-                  }
-                </span>
-              </span>
-              <select
-                [value]="choice(row)"
+            <div class="row">
+              <input
+                type="text"
+                maxlength="30"
+                autocomplete="off"
+                [attr.aria-label]="'Name of rank ' + (row.guild_rank + 1)"
+                [placeholder]="'Rank ' + (row.guild_rank + 1)"
+                [value]="value(row).name"
                 [disabled]="saving()"
-                (change)="choose(row, $any($event.target).value)"
+                (input)="edit(row, { name: $any($event.target).value })"
+              />
+              <span class="rc-badge" title="Characters with this rank">{{
+                row.character_count
+              }}</span>
+              <select
+                [attr.aria-label]="'Main or alt for rank ' + (row.guild_rank + 1)"
+                [disabled]="saving()"
+                (change)="edit(row, { rank: $any($event.target).value })"
               >
-                <option value="" [selected]="choice(row) === ''">Not set (alt)</option>
-                <option value="main" [selected]="choice(row) === 'main'">Main</option>
-                <option value="alt" [selected]="choice(row) === 'alt'">Alt</option>
+                <option value="" [selected]="value(row).rank === ''">Not set (alt)</option>
+                <option value="main" [selected]="value(row).rank === 'main'">Main</option>
+                <option value="alt" [selected]="value(row).rank === 'alt'">Alt</option>
               </select>
-            </label>
+            </div>
           }
           @if (saveError()) {
             <p class="rc-notice rc-notice--error" role="alert">
-              Failed to save the mapping. Please try again.
+              Failed to save the ranks. Please try again.
             </p>
           }
           <div class="actions">
             <button class="btn btn-primary btn--sm" type="submit" [disabled]="saving() || !dirty()">
-              {{ saving() ? 'Saving…' : 'Save mapping' }}
+              {{ saving() ? 'Saving…' : 'Save ranks' }}
             </button>
             <span class="rc-muted" role="status">{{ saved() && !dirty() ? 'Saved' : '' }}</span>
           </div>
         </form>
-        <p class="rc-muted">Characters set to Main or Alt by hand keep that choice.</p>
+        <p class="rc-muted">
+          Battle.net does not share rank names, so enter them once. Characters set to Main or Alt by
+          hand keep that choice.
+        </p>
       }
     </section>
   `,
@@ -74,21 +86,14 @@ import { GuildService } from '../guild.service';
       display: grid;
       gap: 12px;
     }
-    label {
+    .row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 128px;
+      grid-template-columns: minmax(0, 1fr) 46px 122px;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
-    .rank {
-      display: grid;
-      min-width: 0;
-    }
-    .rank .rc-muted {
-      overflow: hidden;
-      font-size: var(--text-xs);
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .rc-badge {
+      justify-content: center;
     }
     .actions {
       display: flex;
@@ -106,8 +111,8 @@ export class RankMappingComponent implements OnInit {
   readonly changed = output<void>();
 
   private readonly ranks = signal<GuildRank[]>([]);
-  /** Unsaved choices, keyed by game and rank. */
-  private readonly edits = signal<Record<string, CharacterRank | ''>>({});
+  /** Unsaved input, keyed by game and rank. */
+  private readonly edits = signal<Record<string, Partial<RankEdit>>>({});
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly saved = signal(false);
@@ -118,7 +123,10 @@ export class RankMappingComponent implements OnInit {
     this.ranks().filter((rank) => rank.game_version === this.gameVersion()),
   );
   readonly dirty = computed(() =>
-    this.rows().some((row) => this.choice(row) !== (row.character_rank ?? '')),
+    this.rows().some((row) => {
+      const { name, rank } = this.value(row);
+      return name.trim() !== (row.guild_rank_name ?? '') || rank !== (row.character_rank ?? '');
+    }),
   );
 
   ngOnInit(): void {
@@ -137,21 +145,30 @@ export class RankMappingComponent implements OnInit {
     }
   }
 
-  choice(row: GuildRank): CharacterRank | '' {
-    return this.edits()[this.key(row)] ?? row.character_rank ?? '';
+  value(row: GuildRank): RankEdit {
+    return {
+      name: row.guild_rank_name ?? '',
+      rank: row.character_rank ?? '',
+      ...this.edits()[this.key(row)],
+    };
   }
 
-  choose(row: GuildRank, value: CharacterRank | ''): void {
+  edit(row: GuildRank, change: Partial<RankEdit>): void {
     this.saved.set(false);
-    this.edits.update((edits) => ({ ...edits, [this.key(row)]: value }));
+    const key = this.key(row);
+    this.edits.update((edits) => ({ ...edits, [key]: { ...edits[key], ...change } }));
   }
 
   async save(): Promise<void> {
     if (this.saving() || !this.dirty()) return;
     const game = this.gameVersion();
-    const mappings = this.rows().flatMap((row) => {
-      const rank = this.choice(row);
-      return rank ? [{ guild_rank: row.guild_rank, character_rank: rank }] : [];
+    const mappings = this.rows().map((row): RankMapping => {
+      const { name, rank } = this.value(row);
+      return {
+        guild_rank: row.guild_rank,
+        character_rank: rank || null,
+        name: name.trim() || null,
+      };
     });
     this.saving.set(true);
     this.saveError.set(false);

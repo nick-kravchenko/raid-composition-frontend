@@ -102,7 +102,12 @@ export interface GuildRank {
   guild_rank_name: string | null;
   character_rank: CharacterRank | null;
   character_count: number;
-  examples: string[];
+}
+
+export interface RankMapping {
+  guild_rank: number;
+  character_rank: CharacterRank | null;
+  name: string | null;
 }
 
 export interface CompositionRaid {
