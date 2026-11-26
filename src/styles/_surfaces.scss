@@ -236,6 +236,16 @@
   backdrop-filter: blur(1em);
 }
 
+/* The pane is the surface: panels inside it are sections, not boxes, so no tile sits on a tile. */
+.rc-folder-pane .rc-panel {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
 .rc-tabs button:focus-visible,
 .rc-link:focus-visible,
 .btn:focus-visible {

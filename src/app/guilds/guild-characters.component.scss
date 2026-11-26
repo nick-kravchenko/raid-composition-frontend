@@ -28,15 +28,27 @@
   }
 }
 
+/* Sections share the tab pane's surface, so dividers separate them instead of boxes. */
 .guild-aside {
   display: grid;
-  gap: 16px;
+  gap: 20px;
   min-width: 0;
+  padding-left: 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+
+  @media (max-width: 1080px) {
+    padding: 20px 0 0;
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  > * + * {
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
 }
 
-.guild-applicants {
-  border-color: rgba(247, 184, 1, 0.45);
-}
+
 
 .roster-search {
   flex: 1 1 200px;
