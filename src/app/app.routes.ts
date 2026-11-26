@@ -28,18 +28,6 @@ export const routes: Routes = [
         loadComponent: () => import('./guilds/guilds.component').then((m) => m.GuildsComponent),
       },
       {
-        path: 'guilds/:id',
-        loadComponent: () =>
-          import('./guilds/guild-detail.component').then((m) => m.GuildDetailComponent),
-      },
-      {
-        path: 'guilds/:id/compositions',
-        loadComponent: () =>
-          import('./compositions/composition-list.component').then(
-            (m) => m.CompositionListComponent,
-          ),
-      },
-      {
         path: 'guilds/:id/compositions/:compositionId/assignments',
         loadComponent: () =>
           import('./assignments/assignments.component').then((m) => m.AssignmentsComponent),
@@ -51,6 +39,25 @@ export const routes: Routes = [
           import('./compositions/composition-editor.component').then(
             (m) => m.CompositionEditorComponent,
           ),
+      },
+      {
+        path: 'guilds/:id',
+        loadComponent: () => import('./guilds/guild.component').then((m) => m.GuildComponent),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'characters' },
+          {
+            path: 'characters',
+            loadComponent: () =>
+              import('./guilds/guild-characters.component').then((m) => m.GuildCharactersComponent),
+          },
+          {
+            path: 'compositions',
+            loadComponent: () =>
+              import('./compositions/composition-list.component').then(
+                (m) => m.CompositionListComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'characters/:id',

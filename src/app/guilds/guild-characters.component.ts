@@ -7,55 +7,49 @@ import {
   realmLabel,
 } from '../battlenet.service';
 import { ImportStatusComponent } from '../shared/import-status.component';
-import { NgTemplateOutlet, TitleCasePipe, UpperCasePipe, isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, TitleCasePipe, isPlatformBrowser } from '@angular/common';
 import {
   Component,
   OnInit,
   PLATFORM_ID,
   computed,
-  effect,
-  untracked,
   DestroyRef,
   inject,
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom, forkJoin } from 'rxjs';
 
-import { AuthService } from '../auth/auth.service';
-import { CHARACTER_ROLES, findClass, guildGames, nameParts, specIcon } from '../game-data';
-import { Character, CharacterRole, GameVersion, Guild, GuildMember } from '../guild.models';
+import { CHARACTER_ROLES, findClass, nameParts, specIcon } from '../game-data';
+import { Character, CharacterRole, GameVersion, GuildMember } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { CharacterFormComponent } from './character-form.component';
-import { PageHeaderComponent } from '../shared/page-header.component';
+import { GuildContext } from './guild-context';
 import { RankMappingComponent } from './rank-mapping.component';
 
 @Component({
-  selector: 'rc-guild-detail',
+  selector: 'rc-guild-characters',
   standalone: true,
   imports: [
     NgTemplateOutlet,
     RouterLink,
     TitleCasePipe,
-    UpperCasePipe,
     CharacterFormComponent,
     ImportStatusComponent,
-    PageHeaderComponent,
     RankMappingComponent,
   ],
-  templateUrl: './guild-detail.component.html',
+  templateUrl: './guild-characters.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './guild-detail.component.scss',
+  styleUrl: './guild-characters.component.scss',
 })
-export class GuildDetailComponent implements OnInit {
+/** The guild page's Characters tab: roster, members, roster sync and rank mapping. */
+export class GuildCharactersComponent implements OnInit {
   private readonly guildService = inject(GuildService);
-  private readonly authService = inject(AuthService);
-  private readonly route = inject(ActivatedRoute);
+  private readonly context = inject(GuildContext);
   private readonly platformId = inject(PLATFORM_ID);
 
   private readonly battleNet = inject(BattleNetService);
-  readonly authState = this.authService.state;
   readonly syncImports = signal<BattleNetSync[]>([]);
   readonly syncPending = signal(false);
   readonly syncError = signal('');
@@ -65,31 +59,18 @@ export class GuildDetailComponent implements OnInit {
   private syncPolls = 0;
   private generation = 0;
   private syncRequest = 0;
-  private initialized = false;
-  private seenUser: string | null = null;
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.generation++;
       clearTimeout(this.syncTimer);
     });
-    effect(() => {
-      const id = this.currentUser()?.id ?? null;
-      if (this.initialized && id !== this.seenUser)
-        untracked(() => {
-          void this.ngOnInit();
-        });
-    });
   }
-  readonly currentUser = this.authService.currentUser;
 
-  guild = signal<Guild | null>(null);
+  readonly guild = this.context.guild;
   members = signal<GuildMember[]>([]);
   characters = signal<Character[]>([]);
-  loadError = signal<string | null>(null);
   promotingUserId = signal<string | null>(null);
-  unauthenticated = signal(false);
-  /** More than one only for older guilds that hold characters of both games. */
-  readonly gameVersions = computed(() => guildGames(this.guild()));
+  readonly gameVersions = this.context.gameVersions;
   gameVersion = signal<GameVersion>('classicann');
   actionError = signal<string | null>(null);
   showCharacterForm = signal(false);
@@ -97,14 +78,9 @@ export class GuildDetailComponent implements OnInit {
   releasingCharacterId = signal<string | null>(null);
   search = signal('');
   roleFilter = signal<CharacterRole | null>(null);
-  readonly crumbs = [{ label: 'Guilds', link: ['/guilds'] }];
 
-  isAdmin = computed(() => this.guild()?.membership_role === 'admin');
-  isApplicant = computed(() => this.guild()?.membership_role === 'applicant');
-  isLeader = computed(() => {
-    const role = this.guild()?.membership_role;
-    return role === 'admin' || role === 'officer';
-  });
+  readonly isAdmin = this.context.isAdmin;
+  readonly isLeader = this.context.isLeader;
   applicants = computed(() => this.members().filter((m) => m.role === 'applicant'));
   /** Admins handle applicants in their own panel. */
   listedMembers = computed(() =>
@@ -147,44 +123,17 @@ export class GuildDetailComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    this.initialized = true;
-    this.seenUser = this.currentUser()?.id ?? null;
+    const id = this.context.id;
     const generation = ++this.generation;
-    clearTimeout(this.syncTimer);
-    this.syncPolls = 0;
-    this.guild.set(null);
-    this.members.set([]);
-    this.characters.set([]);
-    this.syncImports.set([]);
-    this.loadError.set(null);
-    this.unauthenticated.set(this.authState().status === 'unauthenticated');
-    if (this.currentUser() === null) return;
-
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) {
-      this.loadError.set('Guild ID is missing.');
-      return;
-    }
-
     try {
-      // Chained rather than awaited in turn: a gap between requests would let SSR consider the app
-      // stable and serialize the loading state.
-      const { guild, members, characters } = await firstValueFrom(
-        this.guildService.getGuild(id).pipe(
-          switchMap((guild) =>
-            // The API keeps the roster from applicants until an admin promotes them.
-            guild.membership_role === 'applicant'
-              ? of({ guild, members: [], characters: [] })
-              : forkJoin({
-                  guild: of(guild),
-                  members: this.guildService.listMembers(id),
-                  characters: this.guildService.listCharacters(id),
-                }),
-          ),
-        ),
+      // The guild page shows this tab only to members past the applicant stage.
+      const { members, characters } = await firstValueFrom(
+        forkJoin({
+          members: this.guildService.listMembers(id),
+          characters: this.guildService.listCharacters(id),
+        }),
       );
       if (generation !== this.generation) return;
-      this.guild.set(guild);
       this.members.set(members);
       this.characters.set(characters);
       // Open a game this guild plays, preferably one with characters.
@@ -193,10 +142,10 @@ export class GuildDetailComponent implements OnInit {
         this.gameVersion.set(first.value);
       if (characters.length > 0 && this.versionCount(this.gameVersion()) === 0)
         this.gameVersion.set(characters[0].game_version);
-      if (guild.membership_role !== 'applicant') await this.loadSync(generation);
+      await this.loadSync(generation);
     } catch {
       if (generation === this.generation)
-        this.loadError.set('Failed to load guild. Please try again.');
+        this.context.fail('Failed to load guild. Please try again.');
     }
   }
   private async loadSync(generation: number): Promise<void> {
@@ -213,12 +162,9 @@ export class GuildDetailComponent implements OnInit {
       if (wasActive && !activeSync(imports)) {
         const guild = await firstValueFrom(this.guildService.getGuild(id));
         if (generation !== this.generation || request !== this.syncRequest) return;
-        this.guild.set(guild);
-        if (guild.membership_role === 'applicant') {
-          this.members.set([]);
-          this.characters.set([]);
-          return;
-        }
+        // Roles follow in-game ranks; an applicant loses this tab, which closes it.
+        this.context.set(guild);
+        if (guild.membership_role === 'applicant') return;
         const data = await firstValueFrom(
           forkJoin({
             members: this.guildService.listMembers(id),
@@ -234,11 +180,10 @@ export class GuildDetailComponent implements OnInit {
     } catch (error) {
       if (generation === this.generation && request === this.syncRequest) {
         if (error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status)) {
-          this.guild.set(null);
           this.members.set([]);
           this.characters.set([]);
           this.syncImports.set([]);
-          this.loadError.set(
+          this.context.fail(
             'Your guild access changed. Return to Guilds to see your current memberships.',
           );
         } else this.syncError.set(battleNetError(error));
@@ -267,9 +212,7 @@ export class GuildDetailComponent implements OnInit {
   }
 
   async onPromoteMember(userId: string, role: 'raider' | 'officer'): Promise<void> {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) return;
-
+    const id = this.context.id;
     this.promotingUserId.set(userId);
     try {
       await firstValueFrom(this.guildService.promoteMember(id, userId, role));
@@ -282,9 +225,8 @@ export class GuildDetailComponent implements OnInit {
   }
 
   async onRejectApplicant(member: GuildMember): Promise<void> {
-    const id = this.route.snapshot.paramMap.get('id');
+    const id = this.context.id;
     if (
-      !id ||
       !window.confirm('Reject this guild application? Verified Battle.net ownership is retained.')
     ) {
       return;
@@ -368,10 +310,6 @@ export class GuildDetailComponent implements OnInit {
       if (generation === this.generation)
         this.actionError.set('The mapping was saved. Reload the page to update the roster.');
     }
-  }
-
-  guildRank(character: Character): string {
-    return character.guild_rank_name || `Rank ${(character.guild_rank ?? 0) + 1}`;
   }
 
   rankTitle(character: Character): string {

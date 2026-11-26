@@ -1,7 +1,6 @@
 import { BattleNetService } from '../battlenet.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { ActivatedRoute } from '@angular/router';
 import { computed, signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -10,7 +9,8 @@ import { AuthService } from '../auth/auth.service';
 import { AuthState, SafeUser } from '../auth/auth.models';
 import { GuildService } from '../guild.service';
 import { Character, Guild, GuildMember } from '../guild.models';
-import { GuildDetailComponent } from './guild-detail.component';
+import { GuildCharactersComponent } from './guild-characters.component';
+import { GuildContext } from './guild-context';
 
 const stubUser: SafeUser = {
   id: 'user-1',
@@ -50,7 +50,6 @@ const stubMember: GuildMember = {
   updated_at: '2026-05-01T00:00:00Z',
 };
 
-
 function makeCharacter(id: string, cls: string, spec: string): Character {
   return {
     id,
@@ -74,10 +73,11 @@ function makeCharacter(id: string, cls: string, spec: string): Character {
   };
 }
 
-describe('GuildDetailComponent', () => {
-  let fixture: ComponentFixture<GuildDetailComponent>;
-  let component: GuildDetailComponent;
+describe('GuildCharactersComponent', () => {
+  let fixture: ComponentFixture<GuildCharactersComponent>;
+  let component: GuildCharactersComponent;
   let authState: ReturnType<typeof signal<AuthState>>;
+  let role: Guild['membership_role'];
   let guildService: Pick<
     GuildService,
     'getGuild' | 'listMembers' | 'listCharacters' | 'promoteMember'
@@ -100,6 +100,7 @@ describe('GuildDetailComponent', () => {
     characters: Character[] = [],
   ): void {
     authState = signal<AuthState>(initialAuthState);
+    role = guildRole;
     guildService = {
       getGuild: vi.fn().mockReturnValue(of(makeGuild(guildRole))),
       listMembers: vi.fn().mockReturnValue(of(members)),
@@ -108,7 +109,7 @@ describe('GuildDetailComponent', () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [GuildDetailComponent],
+      imports: [GuildCharactersComponent],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: buildAuthService(authState) },
@@ -120,35 +121,18 @@ describe('GuildDetailComponent', () => {
             syncGuild: vi.fn().mockReturnValue(of({ imports: [] })),
           },
         },
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: { paramMap: { get: (key: string) => (key === 'id' ? 'guild-1' : null) } },
-          },
-        },
+        GuildContext,
       ],
     });
   }
 
   async function createComponent(): Promise<void> {
     await TestBed.compileComponents();
-    fixture = TestBed.createComponent(GuildDetailComponent);
+    // The guild page loads the guild before it opens this tab.
+    TestBed.inject(GuildContext).set(makeGuild(role));
+    fixture = TestBed.createComponent(GuildCharactersComponent);
     component = fixture.componentInstance;
   }
-
-  it('unauthenticated state shows auth message, no API calls', async () => {
-    setupModule({ status: 'unauthenticated' });
-    await createComponent();
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Please sign in to view guild details.');
-    expect(guildService.getGuild).not.toHaveBeenCalled();
-    expect(guildService.listMembers).not.toHaveBeenCalled();
-    expect(guildService.listCharacters).not.toHaveBeenCalled();
-  });
 
   it('shows only the selected game version and keeps them apart', async () => {
     setupModule(
@@ -195,7 +179,6 @@ describe('GuildDetailComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.guild-detail-character-owner')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Lazykit');
-    expect(fixture.nativeElement.textContent).toContain('In-game guild rank: Rank 2');
     expect(fixture.nativeElement.textContent).not.toContain('Add character');
   });
 
@@ -272,11 +255,11 @@ describe('GuildDetailComponent', () => {
       throwError(() => new HttpErrorResponse({ status: 403 })),
     );
     await component.refreshRoster();
-    fixture.detectChanges();
-    expect(component.guild()).toBeNull();
+    const context = TestBed.inject(GuildContext);
+    expect(context.guild()).toBeNull();
+    expect(context.error()).toContain('access changed');
     expect(component.characters()).toEqual([]);
     expect(component.members()).toEqual([]);
-    expect(fixture.nativeElement.textContent).toContain('access changed');
   });
 
   it('raiders see the owner as text instead of the bind control', async () => {
@@ -298,24 +281,6 @@ describe('GuildDetailComponent', () => {
 
     expect(fixture.nativeElement.querySelector('.guild-detail-character-owner')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Lazykit');
-  });
-
-  it('applicant sees a pending message and the roster is not requested', async () => {
-    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'applicant');
-    await createComponent();
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const text = fixture.nativeElement.textContent;
-    expect(text).toContain('The Mighty');
-    expect(text).toContain('Your application is pending');
-    expect(text).not.toContain('Members');
-    expect(text).not.toContain('Characters');
-    expect(component.loadError()).toBeNull();
-    expect(guildService.listMembers).not.toHaveBeenCalled();
-    expect(guildService.listCharacters).not.toHaveBeenCalled();
   });
 
   it('non-admin membership role hides promotion buttons', async () => {
@@ -458,7 +423,7 @@ describe('GuildDetailComponent', () => {
   });
 });
 
-describe('GuildDetailComponent roster view', () => {
+describe('GuildCharactersComponent roster view', () => {
   it('opens the game with characters, searches, and toggles one inline edit form', async () => {
     const forever: Character = {
       ...makeCharacter('frv', 'mage', 'Fire'),
@@ -474,7 +439,7 @@ describe('GuildDetailComponent roster view', () => {
       session: {} as never,
     });
     await TestBed.configureTestingModule({
-      imports: [GuildDetailComponent],
+      imports: [GuildCharactersComponent],
       providers: [
         provideRouter([]),
         {
@@ -493,13 +458,11 @@ describe('GuildDetailComponent roster view', () => {
           provide: BattleNetService,
           useValue: { guildStatus: () => of({ imports: [] }) },
         },
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: () => 'guild-1' } } },
-        },
+        GuildContext,
       ],
     }).compileComponents();
-    const fixture = TestBed.createComponent(GuildDetailComponent);
+    TestBed.inject(GuildContext).set({ ...makeGuild('admin'), game_versions: ['forever'] });
+    const fixture = TestBed.createComponent(GuildCharactersComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -510,7 +473,6 @@ describe('GuildDetailComponent roster view', () => {
     expect(component.nameParts({ ...forever, name: 'Kravá' })).toEqual(['Kravá', '']);
     expect(component.gameVersion()).toBe('forever');
     expect(el.querySelector('[role=tab]')).toBeNull();
-    expect(el.textContent).toContain('WoW Forever');
     expect(el.querySelectorAll('.tile')).toHaveLength(2);
     expect(component.applicants()).toHaveLength(1);
     expect(component.listedMembers().map((m) => m.user_id)).toEqual(['m']);

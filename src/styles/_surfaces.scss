@@ -152,7 +152,9 @@
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.28);
 
-  button {
+  /* Buttons switch a view in place; links switch the route. */
+  button,
+  a {
     padding: 6px 12px;
     border: 0;
     border-radius: 4px;
@@ -160,12 +162,14 @@
     color: var(--text-secondary);
     font-size: var(--text-sm);
     font-weight: var(--fw-bold);
+    text-decoration: none;
     cursor: pointer;
 
     &:hover {
       color: var(--text-primary);
     }
-    &[aria-selected='true'] {
+    &[aria-selected='true'],
+    &[aria-current='page'] {
       background: var(--bg-elevated);
       color: var(--accent);
     }
@@ -173,6 +177,7 @@
 }
 
 .rc-tabs button:focus-visible,
+.rc-tabs a:focus-visible,
 .rc-link:focus-visible,
 .btn:focus-visible {
   outline: 2px solid var(--accent);

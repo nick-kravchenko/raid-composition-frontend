@@ -131,7 +131,9 @@ Guilds and rosters are imported from Battle.net (EU TBC Anniversary and WoW Fore
 | --- | --- |
 | `/guilds` | List guilds the current user belongs to; discover and import guilds |
 | `/auth/battlenet/callback` | Completes Battle.net linking and returns to the profile |
-| `/guilds/:id` | Guild detail — metadata, roster, rank mapping, member list with promotion |
+| `/guilds/:id` | Guild page — header and tabs; redirects to `characters` |
+| `/guilds/:id/characters` | Characters tab — roster, members with promotion, roster sync, rank mapping |
+| `/guilds/:id/compositions` | Compositions tab — list, create and delete compositions |
 
 ### Roles
 

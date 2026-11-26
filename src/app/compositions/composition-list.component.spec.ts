@@ -1,10 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
-import { AuthService } from '../auth/auth.service';
 import { Composition, GameVersion, Guild } from '../guild.models';
-import { GuildService } from '../guild.service';
+import { GuildContext } from '../guilds/guild-context';
 import { CompositionListComponent } from './composition-list.component';
 import { CompositionService } from './composition.service';
 
@@ -17,21 +16,16 @@ describe('CompositionListComponent', () => {
       imports: [CompositionListComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { currentUser: () => ({ id: 'u' }) } },
-        {
-          provide: GuildService,
-          useValue: {
-            getGuild: () =>
-              of({ id: 'g', name: 'G', membership_role: 'admin', game_versions: games } as Guild),
-          },
-        },
+        GuildContext,
         { provide: CompositionService, useValue: { list: () => of(compositions), create } },
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: () => 'g' } } },
-        },
       ],
     }).compileComponents();
+    TestBed.inject(GuildContext).set({
+      id: 'g',
+      name: 'G',
+      membership_role: 'admin',
+      game_versions: games,
+    } as Guild);
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(CompositionListComponent);
     fixture.detectChanges();

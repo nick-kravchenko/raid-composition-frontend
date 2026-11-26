@@ -6,29 +6,25 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
-import { AuthService } from '../auth/auth.service';
-import { RAID_SIZES, guildGames } from '../game-data';
-import { Composition, GameVersion, Guild } from '../guild.models';
-import { GuildService } from '../guild.service';
-import { PageHeaderComponent } from '../shared/page-header.component';
+import { RAID_SIZES } from '../game-data';
+import { Composition, GameVersion } from '../guild.models';
+import { GuildContext } from '../guilds/guild-context';
 import { CompositionService } from './composition.service';
 
 @Component({
   selector: 'rc-composition-list',
-  imports: [PageHeaderComponent, RouterLink],
+  imports: [RouterLink],
   template: `
     <div class="compositions-page">
-      @if (unauthenticated()) {
-        <p>Please sign in to view compositions.</p>
-      } @else if (loadError()) {
+      @if (loadError()) {
         <p class="rc-notice rc-notice--error">{{ loadError() }}</p>
-      } @else if (guild(); as g) {
-        <rc-page-header heading="Compositions" [crumbs]="crumbs()" [accent]="g.faction">
-          @if (versions().length > 1) {
-            <div actions class="rc-tabs" role="tablist" aria-label="Game version">
+      } @else if (loaded()) {
+        @if (versions().length > 1) {
+          <div class="rc-bar">
+            <div class="rc-tabs" role="tablist" aria-label="Game version">
               @for (version of versions(); track version.value) {
                 <button
                   type="button"
@@ -40,8 +36,8 @@ import { CompositionService } from './composition.service';
                 </button>
               }
             </div>
-          }
-        </rc-page-header>
+          </div>
+        }
 
         @if (actionError()) {
           <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
@@ -103,6 +99,8 @@ import { CompositionService } from './composition.service';
             }
           </ul>
         }
+      } @else {
+        <p class="rc-muted">Loading&hellip;</p>
       }
     </div>
   `,
@@ -155,34 +153,26 @@ import { CompositionService } from './composition.service';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
+/** The guild page's Compositions tab. */
 export class CompositionListComponent implements OnInit {
-  private readonly authService = inject(AuthService);
-  private readonly guildService = inject(GuildService);
+  private readonly context = inject(GuildContext);
   private readonly compositionService = inject(CompositionService);
   private readonly router = inject(Router);
 
-  readonly guildId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  readonly guildId = this.context.id;
   readonly sizes = RAID_SIZES;
 
-  readonly guild = signal<Guild | null>(null);
-  readonly crumbs = computed(() => [
-    { label: 'Guilds', link: ['/guilds'] },
-    { label: this.guild()?.name ?? 'Guild', link: ['/guilds', this.guildId] },
-  ]);
-  readonly versions = computed(() => guildGames(this.guild()));
+  readonly versions = this.context.gameVersions;
   readonly compositions = signal<Composition[]>([]);
+  readonly loaded = signal(false);
   readonly gameVersion = signal<GameVersion>('classicann');
-  readonly unauthenticated = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
   readonly name = signal('');
   readonly raidSize = signal(25);
   readonly creating = signal(false);
 
-  readonly canEdit = computed(() => {
-    const role = this.guild()?.membership_role;
-    return role === 'admin' || role === 'officer';
-  });
+  readonly canEdit = this.context.isLeader;
   readonly visible = computed(() =>
     this.compositions().filter(
       (c) => this.versions().length === 1 || c.game_version === this.gameVersion(),
@@ -190,32 +180,13 @@ export class CompositionListComponent implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
-    if (this.authService.currentUser() === null) {
-      this.unauthenticated.set(true);
-      return;
-    }
+    // New compositions must be for a game this guild plays, or they would have no characters.
+    if (!this.versions().some((version) => version.value === this.gameVersion()))
+      this.gameVersion.set(this.versions()[0].value);
     try {
-      const { guild, compositions } = await firstValueFrom(
-        this.guildService.getGuild(this.guildId).pipe(
-          switchMap((guild) =>
-            guild.membership_role === 'applicant'
-              ? of({ guild, compositions: [] as Composition[] })
-              : forkJoin({
-                  guild: of(guild),
-                  compositions: this.compositionService.list(this.guildId),
-                }),
-          ),
-        ),
-      );
-      if (guild.membership_role === 'applicant') {
-        this.loadError.set('Compositions become available once a guild admin approves you.');
-        return;
-      }
-      this.guild.set(guild);
+      const compositions = await firstValueFrom(this.compositionService.list(this.guildId));
       this.compositions.set(compositions);
-      // New compositions must be for a game this guild plays, or they would have no characters.
-      if (!this.versions().some((version) => version.value === this.gameVersion()))
-        this.gameVersion.set(this.versions()[0].value);
+      this.loaded.set(true);
       // Open a game that has compositions.
       if (this.versions().length > 1 && compositions.length > 0 && this.visible().length === 0)
         this.gameVersion.set(compositions[0].game_version);
