@@ -1,5 +1,6 @@
 import { GameVersion } from '../guild.models';
 import { blackTemplePane } from './black-temple';
+import { blackwingLairPane } from './blackwing-lair';
 import { hyjalPane } from './hyjal';
 import { IconName, Pane, RaidRoster } from './assignment.models';
 import { raidWidePane } from './raid-wide';
@@ -11,9 +12,10 @@ export interface PaneOption {
   key: string;
   label: string;
   icon: IconName;
-  /** Boss plans exist for The Burning Crusade only. */
+  /** Games whose raids the pane plans. */
   games: GameVersion[];
-  build: (raid: RaidRoster) => Pane;
+  /** Builds the pane for a raid of the given game. */
+  build: (raid: RaidRoster, game: GameVersion) => Pane;
 }
 
 export const PANES: PaneOption[] = [
@@ -52,5 +54,12 @@ export const PANES: PaneOption[] = [
     icon: 'leotheras',
     games: ['classicann'],
     build: blackTemplePane,
+  },
+  {
+    key: 'bwl',
+    label: 'Blackwing Lair',
+    icon: 'blackwingLair',
+    games: ['forever'],
+    build: blackwingLairPane,
   },
 ];

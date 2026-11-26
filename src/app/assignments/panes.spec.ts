@@ -1,4 +1,4 @@
-import { Character, CharacterRole } from '../guild.models';
+import { Character, CharacterRole, GameVersion } from '../guild.models';
 import { Pane, RaidRoster, nameOf } from './assignment.models';
 import { PANES } from './panes';
 
@@ -25,8 +25,13 @@ const roster = [
   character('Tree', 'druid', 'Restoration', 'heal'),
 ];
 
-function build(key: string, slots: (Character | undefined)[], viewer?: string): Pane {
-  return PANES.find((pane) => pane.key === key)!.build(new RaidRoster(slots, viewer));
+function build(
+  key: string,
+  slots: (Character | undefined)[],
+  viewer?: string,
+  game: GameVersion = 'classicann',
+): Pane {
+  return PANES.find((pane) => pane.key === key)!.build(new RaidRoster(slots, viewer), game);
 }
 
 function actions(pane: Pane, boss: string, title: string): string[] {
@@ -37,6 +42,19 @@ function actions(pane: Pane, boss: string, title: string): string[] {
 }
 
 describe('assignment panes', () => {
+  it('assigns Bloodlust and Misdirect only in The Burning Crusade', () => {
+    const slots = [
+      character('Totem', 'shaman', 'Enhancement', 'melee'),
+      character('Bow', 'hunter', 'Marksmanship', 'ranged'),
+    ];
+    const tbc = build('raid-wide', slots);
+    expect(actions(tbc, 'shamans', 'Bloodlust')).toEqual(['Totem > Bloodlust']);
+    expect(actions(tbc, 'hunters', 'Misdirect')).toEqual(['Bow > Skull']);
+    const forever = build('raid-wide', slots, undefined, 'forever');
+    expect(forever.bosses.map((boss) => boss.key)).not.toContain('shamans');
+    expect(forever.bosses.map((boss) => boss.key)).not.toContain('hunters');
+  });
+
   it('splits buffs over the groups the raid really has', () => {
     const pane = build('raid-wide', roster);
     expect(actions(pane, 'druids', 'MotW')).toEqual(['Tree > Group 1', 'Tree > Group 2']);
@@ -102,5 +120,27 @@ describe('assignment panes', () => {
         const text = [...pane.exports.map((e) => e.text), ...pane.bosses.map((b) => b.note ?? '')];
         expect(text.join('\n')).not.toMatch(/undefined|NaN/);
       }
+  });
+
+  it('plans Blackwing Lair from roles, without fixed player names', () => {
+    const slots = [
+      character('Wall', 'warrior', 'Protection', 'tank'),
+      character('Bear', 'druid', 'Feral', 'tank'),
+      character('Light', 'paladin', 'Holy', 'heal'),
+      character('Bow', 'hunter', 'Marksmanship', 'ranged'),
+      character('Frost', 'mage', 'Frost', 'ranged'),
+      ...Array(5).fill(undefined),
+      character('Tree', 'druid', 'Restoration', 'heal'),
+    ];
+    const pane = build('bwl', slots, undefined, 'forever');
+    expect(actions(pane, 'razorgore', 'Side')).toEqual([
+      'Group 1, 3 > Vaelastrasz Side',
+      'Group 2 > Entrance Side',
+    ]);
+    expect(actions(pane, 'vaelastrasz', 'Paladin CDs')).toEqual(['Light > Lay on Hands']);
+    expect(actions(pane, 'flamegor', 'Tranquilizing Shot')).toEqual(['Bow > Shot 1']);
+    expect(actions(pane, 'nefarian', 'Tanks')).toEqual(['Wall > Tank 1', 'Bear > Tank 2']);
+    expect(actions(pane, 'nefarian', 'Decurse')).toEqual(['Frost > Backup decurse']);
+    expect(pane.exports[0].text).toContain('Light - {spell:633} Lay on Hands');
   });
 });

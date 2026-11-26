@@ -100,10 +100,10 @@ describe('AssignmentsComponent', () => {
     expect(element.textContent).toContain('Bloodlust');
   });
 
-  it('hides Burning Crusade bosses from other games', async () => {
+  it('offers each game its own raids', async () => {
     await setup({ game: 'forever' });
     expect(element.textContent).toContain('This raid has no characters yet.');
-    expect(fixture.componentInstance.panes().map((pane) => pane.key)).toEqual(['raid-wide']);
+    expect(fixture.componentInstance.panes().map((pane) => pane.key)).toEqual(['raid-wide', 'bwl']);
   });
 
   it('copies notes and reports a refused clipboard', async () => {

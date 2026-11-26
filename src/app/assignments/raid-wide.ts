@@ -1,13 +1,16 @@
+import { GameVersion } from '../guild.models';
 import { Boss, Card, MARKS, Pane, RaidRoster, card, perGroup } from './assignment.models';
 
 const title = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-export function raidWidePane(raid: RaidRoster): Pane {
+export function raidWidePane(raid: RaidRoster, game: GameVersion): Pane {
   const groupCount = raid.groups().length;
   const ferals = raid.pick('druid', 'tank', 'Feral');
   const paladinTank = raid.protectionPaladin();
   const healers = raid.tankHealers();
-  const shaman = raid.withClass('shaman')[0];
+  // Bloodlust and Misdirection arrived with The Burning Crusade.
+  const burningCrusade = game === 'classicann';
+  const shaman = burningCrusade ? raid.withClass('shaman')[0] : undefined;
   const priests = raid.pick('priest', 'heal');
   const holyPaladins = raid.pick('paladin', 'heal');
   const tanks = [...raid.pick('warrior', 'tank'), ...raid.pick('druid', 'tank')];
@@ -25,14 +28,15 @@ export function raidWidePane(raid: RaidRoster): Pane {
   return {
     exports: [],
     bosses: [
-      boss(
-        'shamans',
-        'shaman',
-        'Shamans',
-        shaman
-          ? [card('shaman', 'Bloodlust', [{ caster: shaman, target: 'Bloodlust', icon: 'shaman' }])]
-          : [],
-      ),
+      ...(shaman
+        ? [
+            boss('shamans', 'shaman', 'Shamans', [
+              card('shaman', 'Bloodlust', [
+                { caster: shaman, target: 'Bloodlust', icon: 'shaman' },
+              ]),
+            ]),
+          ]
+        : []),
       boss('druids', 'druid', 'Druids', [
         card(
           'motw',
@@ -44,16 +48,20 @@ export function raidWidePane(raid: RaidRoster): Pane {
           ),
         ),
       ]),
-      boss('hunters', 'hunter', 'Hunters', [
-        card(
-          'misdirect',
-          'Misdirect',
-          raid
-            .pick('hunter', 'ranged')
-            .slice(0, MARKS.length)
-            .map((caster, i) => ({ caster, target: title(MARKS[i]), icon: MARKS[i] })),
-        ),
-      ]),
+      ...(burningCrusade
+        ? [
+            boss('hunters', 'hunter', 'Hunters', [
+              card(
+                'misdirect',
+                'Misdirect',
+                raid
+                  .pick('hunter', 'ranged')
+                  .slice(0, MARKS.length)
+                  .map((caster, i) => ({ caster, target: title(MARKS[i]), icon: MARKS[i] })),
+              ),
+            ]),
+          ]
+        : []),
       boss('mages', 'mage', 'Mages', [
         card(
           'intellect',

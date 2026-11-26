@@ -94,7 +94,10 @@ export class AssignmentsComponent implements OnInit {
   readonly activePane = computed(
     () => this.panes().find((pane) => pane.key === this.query()?.get('tab')) ?? this.panes()[0],
   );
-  readonly pane = computed(() => this.activePane()?.build(this.raid()));
+  readonly pane = computed(() => {
+    const game = this.composition()?.game_version;
+    return game ? this.activePane()?.build(this.raid(), game) : undefined;
+  });
 
   async ngOnInit(): Promise<void> {
     if (this.auth.currentUser() === null) {
