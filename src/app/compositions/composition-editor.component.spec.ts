@@ -214,7 +214,7 @@ describe('CompositionEditorComponent', () => {
     fixture.detectChanges();
 
     const article = fixture.nativeElement.querySelector('.editor-raid');
-    expect(article.querySelectorAll('.editor-groups rc-character-tile')).toHaveLength(size);
-    expect(article.querySelectorAll('.editor-groups .editor-group-label')).toHaveLength(size / 5);
+    expect(article.querySelectorAll('rc-raid-groups .groups rc-character-tile')).toHaveLength(size);
+    expect(article.querySelectorAll('rc-raid-groups .groups .label')).toHaveLength(size / 5);
   });
 });

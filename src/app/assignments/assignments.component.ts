@@ -15,6 +15,7 @@ import { firstValueFrom, forkJoin } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { CharacterTileComponent } from '../compositions/character-tile.component';
+import { RaidGroupsComponent } from '../compositions/raid-groups.component';
 import { sanitizeRaids } from '../compositions/composition-editor';
 import { CompositionService } from '../compositions/composition.service';
 import { Character, Composition, CompositionRaid, Guild } from '../guild.models';
@@ -28,7 +29,7 @@ const COPIED_MS = 2000;
 /** Duties worked out from a composition's raid groups, classes, specs and roles. */
 @Component({
   selector: 'rc-assignments',
-  imports: [CharacterTileComponent, PageHeaderComponent, RouterLink],
+  imports: [CharacterTileComponent, PageHeaderComponent, RaidGroupsComponent, RouterLink],
   templateUrl: './assignments.component.html',
   styleUrl: './assignments.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +79,13 @@ export class AssignmentsComponent implements OnInit {
       id ? this.roster().get(id) : undefined,
     );
     return new RaidRoster(slots, this.auth.currentUser()?.id);
+  });
+  /** Benched characters of the shown raid; none hides the bench. */
+  readonly bench = computed(() => {
+    const bench = (this.raids()[this.raidIndex()]?.bench ?? []).flatMap(
+      (id) => this.roster().get(id) ?? [],
+    );
+    return bench.length > 0 ? bench : null;
   });
   readonly panes = computed(() => {
     const game = this.composition()?.game_version;

@@ -175,44 +175,8 @@ $muted: #9d9d9d;
 .editor-mains {
   color: green;
 }
-.editor-groups,
-.editor-bench {
-  display: grid;
-  grid-template-columns: 0.25fr repeat(5, minmax(120px, 1fr));
-  gap: 8px;
-  align-items: center;
-}
-.editor-bench {
-  margin-top: 1.75rem;
-  align-items: start;
-}
-.editor-bench-slots {
-  display: grid;
-  grid-column: 2 / -1;
-  grid-template-columns: subgrid;
-  gap: 8px;
-}
-.editor-group-label {
-  color: $gold;
-  text-align: center;
-}
-.editor-group-label--bench {
-  font-size: 0.75rem;
-  line-height: 38px;
-}
 .editor-tile {
   cursor: pointer;
-}
-.editor-tile--highlight {
-  animation: editor-shake 0.2s infinite;
-}
-@keyframes editor-shake {
-  25% {
-    transform: translateX(-0.5rem);
-  }
-  75% {
-    transform: translateX(0.5rem);
-  }
 }
 .editor-actions {
   display: flex;

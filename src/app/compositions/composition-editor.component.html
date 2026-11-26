@@ -204,57 +204,19 @@
                 }
               </header>
 
-              <div class="editor-groups">
-                @for (group of groupRows(raid); track group) {
-                  <span class="editor-group-label">G{{ group + 1 }}</span>
-                  @for (offset of [0, 1, 2, 3, 4]; track offset) {
-                    @let slot = group * 5 + offset;
-                    @let id = raid.slots[slot];
-                    @if (canEdit()) {
-                      <rc-character-tile
-                        class="editor-tile"
-                        [class.editor-tile--highlight]="id && highlightId() === id"
-                        [attr.draggable]="id ? 'true' : null"
-                        [character]="character(id)"
-                        (dragstart)="onDragStart({ kind: 'slot', raid: raidIndex, slot, id: id! })"
-                        (dragend)="onDragEnd()"
-                        (dragover)="$event.preventDefault()"
-                        (drop)="onSlotDrop($event, raidIndex, slot)"
-                        (click)="onSlotClick(id)"
-                      />
-                    } @else {
-                      <rc-character-tile [character]="character(id)" />
-                    }
-                  }
-                }
-              </div>
-
-              <div
-                class="editor-bench"
-                (dragover)="$event.preventDefault()"
-                (drop)="onBenchDrop($event, raidIndex)"
-              >
-                <span class="editor-group-label editor-group-label--bench">BENCH</span>
-                <div class="editor-bench-slots">
-                  @for (id of raid.bench; track id) {
-                    @if (canEdit()) {
-                      <rc-character-tile
-                        class="editor-tile"
-                        draggable="true"
-                        [character]="character(id)"
-                        (dragstart)="onDragStart({ kind: 'bench', raid: raidIndex, id })"
-                        (dragend)="onDragEnd()"
-                        (click)="onBenchClick(id)"
-                      />
-                    } @else {
-                      <rc-character-tile [character]="character(id)" />
-                    }
-                  }
-                  @if (canEdit()) {
-                    <rc-character-tile class="editor-bench-drop" />
-                  }
-                </div>
-              </div>
+              <rc-raid-groups
+                [slots]="raidViews()[raidIndex].slots"
+                [bench]="raidViews()[raidIndex].bench"
+                [editable]="canEdit()"
+                [highlightId]="highlightId()"
+                (slotClick)="onSlotClick(raid.slots[$event])"
+                (slotDragStart)="onDragStart({ kind: 'slot', raid: raidIndex, slot: $event, id: raid.slots[$event]! })"
+                (slotDrop)="onSlotDrop($event.event, raidIndex, $event.slot)"
+                (benchClick)="onBenchClick(raid.bench[$event])"
+                (benchDragStart)="onDragStart({ kind: 'bench', raid: raidIndex, id: raid.bench[$event] })"
+                (benchDrop)="onBenchDrop($event, raidIndex)"
+                (dragEnd)="onDragEnd()"
+              />
             </article>
           }
         </div>

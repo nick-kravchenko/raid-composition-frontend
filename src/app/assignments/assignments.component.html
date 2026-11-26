@@ -35,16 +35,7 @@
       </div>
     } @else {
       <section class="rc-panel" aria-label="Raid groups">
-        <div class="groups">
-          @for (group of raid().groups(); track $index) {
-            <div>
-              <h2>Group {{ $index + 1 }}</h2>
-              @for (character of group; track $index) {
-                <rc-character-tile [character]="character" />
-              }
-            </div>
-          }
-        </div>
+        <rc-raid-groups [slots]="raid().slots" [bench]="bench()" />
       </section>
 
       <nav class="panes rc-folder-tabs" aria-label="Assignments">

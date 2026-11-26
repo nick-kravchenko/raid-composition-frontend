@@ -11,24 +11,7 @@
   gap: 12px;
 }
 
-.groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-
-  > div {
-    display: grid;
-    align-content: start;
-    gap: 4px;
-    min-width: 0;
-  }
-  h2 {
-    margin-bottom: 4px;
-    color: var(--accent);
-    font-size: var(--text-sm);
-  }
-}
-
+/* One row per group: its name, then up to five characters side by side. */
 .exports {
   display: flex;
   flex-wrap: wrap;

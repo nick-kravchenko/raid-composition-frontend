@@ -32,6 +32,7 @@ import {
 import { GuildService } from '../guild.service';
 import { IconComponent } from '../shared/icon.component';
 import { CharacterTileComponent } from './character-tile.component';
+import { RaidGroupsComponent } from './raid-groups.component';
 import {
   Roster,
   autoPlace,
@@ -68,7 +69,7 @@ const COPIED_MS = 2000;
 
 @Component({
   selector: 'rc-composition-editor',
-  imports: [RouterLink, CharacterTileComponent, IconComponent],
+  imports: [RouterLink, CharacterTileComponent, IconComponent, RaidGroupsComponent],
   templateUrl: './composition-editor.component.html',
   styleUrl: './composition-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,6 +127,13 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
     () => GAME_VERSIONS.find((v) => v.value === this.composition()?.game_version)?.label ?? '',
   );
   readonly roster = computed<Roster>(() => new Map(this.characters().map((c) => [c.id, c])));
+  /** Each raid's slots and bench as characters, for drawing. */
+  readonly raidViews = computed(() =>
+    this.raids().map((raid) => ({
+      slots: raid.slots.map((id) => this.character(id)),
+      bench: raid.bench.map((id) => this.character(id)),
+    })),
+  );
   readonly availableCharacters = computed(() => {
     const raids = this.raids();
     const roster = this.roster();
@@ -211,10 +219,6 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
 
   character(id: string | null): Character | undefined {
     return id ? this.roster().get(id) : undefined;
-  }
-
-  groupRows(raid: CompositionRaid): number[] {
-    return Array.from({ length: Math.ceil(raid.slots.length / 5) }, (_, i) => i);
   }
 
   roleCount(raid: CompositionRaid, role: CharacterRole): number {
