@@ -9,7 +9,6 @@ export interface Guild {
   realm: string;
   region: GuildRegion;
   faction: GuildFaction;
-  invite_url: string;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -33,11 +32,6 @@ export interface GuildMember {
   updated_at: string;
 }
 
-export interface GuildInvite {
-  guild_id: string;
-  code: string;
-}
-
 export interface GuildsResponse {
   guilds: Guild[];
 }
@@ -48,10 +42,6 @@ export interface GuildResponse {
 
 export interface GuildMembersResponse {
   members: GuildMember[];
-}
-
-export interface GuildInviteResponse {
-  invite: GuildInvite;
 }
 
 export type CharacterRole = 'unknown' | 'tank' | 'heal' | 'melee' | 'ranged';

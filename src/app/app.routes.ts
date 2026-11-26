@@ -53,11 +53,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'guild-invites/:code',
-        loadComponent: () =>
-          import('./guild-invites/accept-invite.component').then((m) => m.AcceptInviteComponent),
-      },
-      {
         path: 'characters/:id',
         loadComponent: () =>
           import('./characters/character-detail.component').then((m) => m.CharacterDetailComponent),

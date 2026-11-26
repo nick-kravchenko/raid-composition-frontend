@@ -11,8 +11,6 @@ import {
   GuildRank,
   CharactersResponse,
   Guild,
-  GuildInvite,
-  GuildInviteResponse,
   GuildMember,
   GuildMembersResponse,
   GuildResponse,
@@ -93,18 +91,6 @@ export class GuildService {
     return this.http.delete<void>(`${this.apiBase}/guilds/${guildId}/members/${userId}`, {
       withCredentials: true,
     });
-  }
-
-  createInvite(guildId: string): Observable<GuildInvite> {
-    return this.http
-      .post<GuildInviteResponse>(`${this.apiBase}/guilds/${guildId}/invites`, {}, { withCredentials: true })
-      .pipe(map((res) => res.invite));
-  }
-
-  acceptInvite(code: string): Observable<Guild> {
-    return this.http
-      .post<GuildResponse>(`${this.apiBase}/guild-invites/${code}/accept`, {}, { withCredentials: true })
-      .pipe(map((res) => res.guild));
   }
 
   promoteMember(guildId: string, userId: string, role: 'raider' | 'officer'): Observable<GuildMember> {

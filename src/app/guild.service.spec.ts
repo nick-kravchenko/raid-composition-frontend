@@ -33,11 +33,6 @@ const stubMember = {
   updated_at: '2026-05-01T00:00:00Z',
 };
 
-const stubInvite = {
-  guild_id: 'guild-1',
-  code: 'invite-code-abc',
-};
-
 describe('GuildService', () => {
   let service: GuildService;
   let http: HttpTestingController;
@@ -89,28 +84,6 @@ describe('GuildService', () => {
     req.flush({ members: [stubMember] });
 
     await expect(result).resolves.toEqual([stubMember]);
-  });
-
-  it('createInvite: POST /guilds/:id/invites with credentials, returns unwrapped invite', async () => {
-    const result = firstValueFrom(service.createInvite('guild-1'));
-
-    const req = http.expectOne(`${API}/guilds/guild-1/invites`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.withCredentials).toBe(true);
-    req.flush({ invite: stubInvite });
-
-    await expect(result).resolves.toEqual(stubInvite);
-  });
-
-  it('acceptInvite: POST /guild-invites/:code/accept with credentials, returns unwrapped guild', async () => {
-    const result = firstValueFrom(service.acceptInvite('invite-code-abc'));
-
-    const req = http.expectOne(`${API}/guild-invites/invite-code-abc/accept`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.withCredentials).toBe(true);
-    req.flush({ guild: stubGuild });
-
-    await expect(result).resolves.toEqual(stubGuild);
   });
 
   it('promoteMember: PATCH /guilds/:id/members/:userId with credentials, returns unwrapped member', async () => {

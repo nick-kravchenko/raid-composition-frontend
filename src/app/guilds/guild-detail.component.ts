@@ -86,15 +86,12 @@ export class GuildDetailComponent implements OnInit {
   members = signal<GuildMember[]>([]);
   characters = signal<Character[]>([]);
   loadError = signal<string | null>(null);
-  inviteUrl = signal<string | null>(null);
-  generatingInvite = signal(false);
   promotingUserId = signal<string | null>(null);
   unauthenticated = signal(false);
   /** More than one only for older guilds that hold characters of both games. */
   readonly gameVersions = computed(() => guildGames(this.guild()));
   gameVersion = signal<GameVersion>('classicann');
   actionError = signal<string | null>(null);
-  inviteCopied = signal(false);
   showCharacterForm = signal(false);
   editingCharacter = signal<Character | null>(null);
   releasingCharacterId = signal<string | null>(null);
@@ -108,9 +105,6 @@ export class GuildDetailComponent implements OnInit {
     const role = this.guild()?.membership_role;
     return role === 'admin' || role === 'officer';
   });
-  // After rotating, show the new URL; otherwise fall back to the guild's existing invite_url.
-  displayInviteUrl = computed(() => this.inviteUrl() ?? (this.guild()?.invite_url || null));
-
   applicants = computed(() => this.members().filter((m) => m.role === 'applicant'));
   /** Admins handle applicants in their own panel. */
   listedMembers = computed(() =>
@@ -272,22 +266,6 @@ export class GuildDetailComponent implements OnInit {
     }
   }
 
-  async onGenerateInvite(): Promise<void> {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) return;
-
-    this.generatingInvite.set(true);
-    try {
-      const invite = await firstValueFrom(this.guildService.createInvite(id));
-      const origin = isPlatformBrowser(this.platformId) ? window.location.origin : '';
-      this.inviteUrl.set(origin + '/guild-invites/' + invite.code);
-    } catch {
-      this.actionError.set('Failed to create the invite. Please try again.');
-    } finally {
-      this.generatingInvite.set(false);
-    }
-  }
-
   async onPromoteMember(userId: string, role: 'raider' | 'officer'): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) return;
@@ -324,14 +302,6 @@ export class GuildDetailComponent implements OnInit {
     } catch {
       this.actionError.set('Failed to reject the applicant. Please try again.');
     }
-  }
-
-  async onCopyInvite(): Promise<void> {
-    const url = this.displayInviteUrl();
-    if (!url) return;
-    await navigator.clipboard.writeText(url);
-    this.inviteCopied.set(true);
-    setTimeout(() => this.inviteCopied.set(false), 2000);
   }
 
   onEditCharacter(character: Character): void {

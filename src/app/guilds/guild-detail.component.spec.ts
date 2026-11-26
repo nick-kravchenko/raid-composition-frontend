@@ -9,7 +9,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../auth/auth.service';
 import { AuthState, SafeUser } from '../auth/auth.models';
 import { GuildService } from '../guild.service';
-import { Character, Guild, GuildMember, GuildInvite } from '../guild.models';
+import { Character, Guild, GuildMember } from '../guild.models';
 import { GuildDetailComponent } from './guild-detail.component';
 
 const stubUser: SafeUser = {
@@ -30,7 +30,6 @@ function makeGuild(role: Guild['membership_role']): Guild {
     realm: 'Silvermoon',
     region: 'eu',
     faction: 'alliance',
-    invite_url: 'http://localhost:4200/guild-invites/stub-code',
     created_at: '2026-05-01T00:00:00Z',
     updated_at: '2026-05-01T00:00:00Z',
     deleted_at: null,
@@ -51,7 +50,6 @@ const stubMember: GuildMember = {
   updated_at: '2026-05-01T00:00:00Z',
 };
 
-const stubInvite: GuildInvite = { guild_id: 'guild-1', code: 'abc123' };
 
 function makeCharacter(id: string, cls: string, spec: string): Character {
   return {
@@ -82,7 +80,7 @@ describe('GuildDetailComponent', () => {
   let authState: ReturnType<typeof signal<AuthState>>;
   let guildService: Pick<
     GuildService,
-    'getGuild' | 'listMembers' | 'listCharacters' | 'createInvite' | 'promoteMember'
+    'getGuild' | 'listMembers' | 'listCharacters' | 'promoteMember'
   >;
 
   function buildAuthService(state: ReturnType<typeof signal<AuthState>>) {
@@ -106,7 +104,6 @@ describe('GuildDetailComponent', () => {
       getGuild: vi.fn().mockReturnValue(of(makeGuild(guildRole))),
       listMembers: vi.fn().mockReturnValue(of(members)),
       listCharacters: vi.fn().mockReturnValue(of(characters)),
-      createInvite: vi.fn().mockReturnValue(of(stubInvite)),
       promoteMember: vi.fn().mockReturnValue(of({ ...stubMember, role: 'raider' as const })),
     };
 
@@ -321,7 +318,7 @@ describe('GuildDetailComponent', () => {
     expect(guildService.listCharacters).not.toHaveBeenCalled();
   });
 
-  it('non-admin membership role hides Generate Invite button and promotion buttons', async () => {
+  it('non-admin membership role hides promotion buttons', async () => {
     setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'raider', [
       stubMember,
     ]);
@@ -331,47 +328,10 @@ describe('GuildDetailComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    // The Generate Invite button should not be present (only shown for admin)
-    // Check that no button with "Generate Invite" text exists
     const allButtons: NodeListOf<HTMLButtonElement> =
       fixture.nativeElement.querySelectorAll('button');
-    const generateInviteBtn = Array.from(allButtons).find((b) =>
-      b.textContent?.includes('Generate Invite'),
-    );
-    expect(generateInviteBtn).toBeUndefined();
-
     const promoteBtn = Array.from(allButtons).find((b) => b.textContent?.includes('Promote'));
     expect(promoteBtn).toBeUndefined();
-  });
-
-  it('admin membership role shows Generate Invite button', async () => {
-    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'admin', []);
-    await createComponent();
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const allButtons: NodeListOf<HTMLButtonElement> =
-      fixture.nativeElement.querySelectorAll('button');
-    const inviteBtn = Array.from(allButtons).find((b) => b.textContent?.trim().includes('Invite'));
-    expect(inviteBtn).toBeDefined();
-  });
-
-  it('onGenerateInvite calls createInvite and sets inviteUrl', async () => {
-    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'admin', []);
-    await createComponent();
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    await component.onGenerateInvite();
-    fixture.detectChanges();
-
-    expect(guildService.createInvite).toHaveBeenCalledWith('guild-1');
-    expect(component.inviteUrl()).toContain('abc123');
   });
 
   it('onPromoteMember calls promoteMember and updates the member role in the signal', async () => {

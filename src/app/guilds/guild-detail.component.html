@@ -310,38 +310,6 @@
               (changed)="onRanksChanged()"
             />
           }
-
-          @if (isAdmin()) {
-            <section class="rc-panel" aria-labelledby="invite-title">
-              <h2 id="invite-title" class="rc-heading">Invite link</h2>
-              @if (displayInviteUrl()) {
-                <code class="invite-url">{{ displayInviteUrl() }}</code>
-              } @else {
-                <p class="rc-muted">Anyone with the link can apply to join.</p>
-              }
-              <div class="member-actions">
-                @if (displayInviteUrl()) {
-                  <button class="btn btn-primary btn--sm" type="button" (click)="onCopyInvite()">
-                    {{ inviteCopied() ? 'Copied' : 'Copy link' }}
-                  </button>
-                }
-                <button
-                  class="btn btn-ghost btn--sm"
-                  type="button"
-                  [disabled]="generatingInvite()"
-                  (click)="onGenerateInvite()"
-                >
-                  @if (generatingInvite()) {
-                    Generating&hellip;
-                  } @else if (displayInviteUrl()) {
-                    Rotate Invite
-                  } @else {
-                    Generate Invite
-                  }
-                </button>
-              </div>
-            </section>
-          }
         </aside>
       </div>
     }

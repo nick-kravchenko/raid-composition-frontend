@@ -131,15 +131,14 @@ Guilds and rosters are imported from Battle.net (EU TBC Anniversary and WoW Fore
 | --- | --- |
 | `/guilds` | List guilds the current user belongs to; discover and import guilds |
 | `/auth/battlenet/callback` | Completes Battle.net linking and returns to the profile |
-| `/guilds/:id` | Guild detail — metadata, invite link, member list with promotion |
-| `/guild-invites/:code` | Auto-accept an invite and join a guild as applicant |
+| `/guilds/:id` | Guild detail — metadata, roster, rank mapping, member list with promotion |
 
 ### Roles
 
 | Role | Permissions |
 | --- | --- |
-| `admin` | Create invites, promote applicants to raider or officer, update/delete guild |
-| `officer` | View guild and member list |
+| `admin` | Everything officers can do, plus promote applicants to raider or officer, reject applicants, update/delete guild |
+| `officer` | Edit rank mappings, trigger a roster sync, release unverified character owners |
 | `raider` | View guild and member list |
 | `applicant` | View guild |
 
@@ -148,12 +147,6 @@ In-game guild ranks set site roles on every complete roster refresh: the two hig
 ### Import a guild
 
 `POST /api/v1/guilds/import` with the `discovery_id` of a suggestion from `GET /api/v1/guilds/discovery`. If you are the manually assigned admin of a site guild that matches, the import attaches to it and its compositions keep working; otherwise it creates a new site guild, and matching characters move there and leave the compositions of their previous site guild. The server rechecks character ownership and requires one of the two highest in-game ranks. Roster characters that conflict with existing records are skipped and reported; guild leaders can release an owner Battle.net has not verified; spec, role and main/alt stay editable. Spec and role follow the talents imported with the roster until someone chooses a spec; choosing Automatic follows them again. Leaders name in-game ranks and map them to main or alt per game on the guild page; a character set to Main or Alt by hand ignores the mapping until it is set back to Automatic.
-
-### Invite flow
-
-1. Admin clicks **Generate Invite** on the guild detail page — calls `POST /api/v1/guilds/:id/invites`.
-2. The full invite URL is displayed and can be shared.
-3. Recipient visits the URL (`/guild-invites/:code`) while authenticated — auto-accepted as applicant.
 
 ### Member promotion
 
@@ -173,7 +166,6 @@ src/
 │   ├── csrf.interceptor.ts  # attaches X-CSRF-Token to mutating requests
 │   ├── guilds/              # /guilds and /guilds/:id components
 │   ├── assignments/         # raid and boss duties derived from a composition
-│   ├── guild-invites/       # /guild-invites/:code accept component
 │   ├── layout/              # shell layout with header/footer
 │   └── pages/
 │       ├── home/            # landing page

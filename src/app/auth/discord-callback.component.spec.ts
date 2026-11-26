@@ -62,12 +62,12 @@ describe('DiscordCallbackComponent', () => {
   it('returns to the page that asked for login', async () => {
     queryParams.next({ code: 'code-1', state: 'state-1' });
     auth.completeDiscordCallback.mockResolvedValue(undefined);
-    auth.consumePostLoginUrl.mockReturnValue('/guild-invites/abc');
+    auth.consumePostLoginUrl.mockReturnValue('/profile');
 
     const fixture = await createComponent();
     await fixture.whenStable();
 
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/guild-invites/abc');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/profile');
   });
 
   it('shows an error when callback exchange fails', async () => {
