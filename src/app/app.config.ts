@@ -11,17 +11,19 @@ import {
   withEventReplay,
   withNoIncrementalHydration,
 } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withNavigationErrorHandler } from '@angular/router';
 
 import { routes } from './app.routes';
 import { API_BASE, browserApiBase } from './app.tokens';
 import { AuthService } from './auth/auth.service';
 import { csrfInterceptor } from './csrf.interceptor';
+import { handleStaleBuild } from './stale-build';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    // A tab left open across a deploy reloads instead of failing on chunks the deploy removed.
+    provideRouter(routes, withNavigationErrorHandler(handleStaleBuild)),
     provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
     provideHttpClient(withFetch(), withInterceptors([csrfInterceptor])),
     { provide: API_BASE, useFactory: () => browserApiBase(inject(DOCUMENT).location) },
