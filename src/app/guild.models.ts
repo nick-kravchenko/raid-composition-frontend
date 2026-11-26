@@ -5,6 +5,8 @@ export type GameVersion = 'classicann' | 'forever';
 
 export interface Guild {
   id: string;
+  /** Short code for links, e.g. /guilds/x7kp2q. */
+  code: string;
   name: string;
   realm: string;
   region: GuildRegion;
@@ -114,6 +116,8 @@ export interface CompositionRaid {
 
 export interface Composition {
   id: string;
+  /** Number within the guild, for links. */
+  number: number;
   guild_id: string;
   game_version: GameVersion;
   name: string;

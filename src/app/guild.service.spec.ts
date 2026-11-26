@@ -64,6 +64,17 @@ describe('GuildService', () => {
     await expect(result).resolves.toEqual([stubGuild]);
   });
 
+  it('resolveGuild: looks a short code up and passes an older id straight through', async () => {
+    const byCode = firstValueFrom(service.resolveGuild('x7kp2q'));
+    http.expectOne(`${API}/guilds/by-code/x7kp2q`).flush({ guild: stubGuild });
+    await expect(byCode).resolves.toEqual(stubGuild);
+
+    const id = 'b37e1fc5-d79a-4a74-823a-faae53e519a2';
+    const byId = firstValueFrom(service.resolveGuild(id));
+    http.expectOne(`${API}/guilds/${id}`).flush({ guild: stubGuild });
+    await expect(byId).resolves.toEqual(stubGuild);
+  });
+
   it('getGuild: GET /guilds/:id with credentials, returns unwrapped guild', async () => {
     const result = firstValueFrom(service.getGuild('guild-1'));
 

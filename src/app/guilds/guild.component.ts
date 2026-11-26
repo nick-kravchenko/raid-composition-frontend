@@ -9,12 +9,19 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { realmLabel } from '../battlenet.service';
 import { GuildService } from '../guild.service';
+import { shortUrl } from '../links';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { GuildContext } from './guild-context';
 
@@ -102,6 +109,7 @@ import { GuildContext } from './guild-context';
 export class GuildComponent {
   private readonly authService = inject(AuthService);
   private readonly guildService = inject(GuildService);
+  private readonly router = inject(Router);
   protected readonly context = inject(GuildContext);
 
   readonly authState = this.authService.state;
@@ -114,7 +122,8 @@ export class GuildComponent {
     { path: 'compositions', label: 'Compositions' },
   ];
 
-  private guildId: string | null = null;
+  /** The guild as the address names it: its code, or its id in older links. */
+  private guildRef: string | null = null;
   private generation = 0;
   private seenUser: string | null | undefined;
 
@@ -124,8 +133,9 @@ export class GuildComponent {
     inject(ActivatedRoute)
       .paramMap.pipe(takeUntilDestroyed(destroyRef))
       .subscribe((params) => {
-        this.guildId = params.get('id');
-        void this.load();
+        this.guildRef = params.get('id');
+        // Settling an id link on the short code changes the address, not the guild.
+        if (this.guildRef !== this.context.guild()?.code) void this.load();
       });
     // Signing in or out, or as someone else, changes what the guild shows.
     effect(() => {
@@ -140,13 +150,17 @@ export class GuildComponent {
     this.context.set(null);
     this.unauthenticated.set(this.authState().status === 'unauthenticated');
     if (this.currentUser() === null) return;
-    if (!this.guildId) {
+    const ref = this.guildRef;
+    if (!ref) {
       this.context.fail('Guild ID is missing.');
       return;
     }
     try {
-      const guild = await firstValueFrom(this.guildService.getGuild(this.guildId));
-      if (generation === this.generation) this.context.set(guild);
+      const guild = await firstValueFrom(this.guildService.resolveGuild(ref));
+      if (generation !== this.generation) return;
+      this.context.set(guild);
+      if (ref !== guild.code)
+        void this.router.navigateByUrl(shortUrl(this.router.url, guild), { replaceUrl: true });
     } catch {
       if (generation === this.generation)
         this.context.fail('Failed to load guild. Please try again.');

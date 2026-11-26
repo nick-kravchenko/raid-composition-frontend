@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { DiscordCallbackComponent } from './auth/discord-callback.component';
 import { LayoutComponent } from './layout/layout.component';
 import { HomeComponent } from './pages/home/home.component';
@@ -28,7 +29,24 @@ export const routes: Routes = [
         loadComponent: () => import('./guilds/guilds.component').then((m) => m.GuildsComponent),
       },
       {
+        // The pane is part of the address; without one, the raid-wide duties every game has.
         path: 'guilds/:id/compositions/:compositionId/assignments',
+        pathMatch: 'full',
+        redirectTo: ({ params, queryParams }) =>
+          inject(Router).createUrlTree(
+            [
+              '/guilds',
+              params['id'],
+              'compositions',
+              params['compositionId'],
+              'assignments',
+              'raid-wide',
+            ],
+            { queryParams },
+          ),
+      },
+      {
+        path: 'guilds/:id/compositions/:compositionId/assignments/:tab',
         loadComponent: () =>
           import('./assignments/assignments.component').then((m) => m.AssignmentsComponent),
       },

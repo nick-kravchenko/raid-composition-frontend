@@ -11,7 +11,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { CharacterTileComponent } from '../compositions/character-tile.component';
@@ -20,6 +20,7 @@ import { sanitizeRaids } from '../compositions/composition-editor';
 import { CompositionService } from '../compositions/composition.service';
 import { Character, Composition, CompositionRaid, Guild } from '../guild.models';
 import { GuildService } from '../guild.service';
+import { shortUrl } from '../links';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { Boss, ICONS, IconName, RaidRoster, TextExport, Who } from './assignment.models';
 import { PANES } from './panes';
@@ -41,8 +42,10 @@ export class AssignmentsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  readonly guildId = this.route.snapshot.paramMap.get('id') ?? '';
-  readonly compositionId = this.route.snapshot.paramMap.get('compositionId') ?? '';
+  /** The guild and composition as the address names them: code and number, or older ids. */
+  private readonly guildRef = this.route.snapshot.paramMap.get('id') ?? '';
+  private readonly compositionRef = this.route.snapshot.paramMap.get('compositionId') ?? '';
+  private readonly params = toSignal(this.route.paramMap);
   private readonly query = toSignal(this.route.queryParamMap);
   private readonly planDialog = viewChild<ElementRef<HTMLDialogElement>>('planDialog');
 
@@ -55,14 +58,18 @@ export class AssignmentsComponent implements OnInit {
   readonly copyError = signal(false);
   readonly plan = signal<Boss | null>(null);
 
+  /** Links to the composition, by short references once they are known. */
+  readonly compositionLink = computed(() => [
+    '/guilds',
+    this.guild()?.code ?? this.guildRef,
+    'compositions',
+    String(this.composition()?.number ?? this.compositionRef),
+  ]);
   readonly crumbs = computed(() => [
     { label: 'Guilds', link: ['/guilds'] },
-    { label: this.guild()?.name ?? 'Guild', link: ['/guilds', this.guildId] },
-    { label: 'Compositions', link: ['/guilds', this.guildId, 'compositions'] },
-    {
-      label: this.composition()?.name ?? 'Composition',
-      link: ['/guilds', this.guildId, 'compositions', this.compositionId],
-    },
+    { label: this.guild()?.name ?? 'Guild', link: this.compositionLink().slice(0, 2) },
+    { label: 'Compositions', link: this.compositionLink().slice(0, 3) },
+    { label: this.composition()?.name ?? 'Composition', link: this.compositionLink() },
   ]);
   readonly raids = computed<CompositionRaid[]>(() => {
     const composition = this.composition();
@@ -92,7 +99,7 @@ export class AssignmentsComponent implements OnInit {
     return PANES.filter((pane) => game && pane.games.includes(game));
   });
   readonly activePane = computed(
-    () => this.panes().find((pane) => pane.key === this.query()?.get('tab')) ?? this.panes()[0],
+    () => this.panes().find((pane) => pane.key === this.params()?.get('tab')) ?? this.panes()[0],
   );
   readonly pane = computed(() => {
     const game = this.composition()?.game_version;
@@ -111,11 +118,15 @@ export class AssignmentsComponent implements OnInit {
     this.loadError.set(null);
     try {
       const { guild, composition, characters } = await firstValueFrom(
-        forkJoin({
-          guild: this.guildService.getGuild(this.guildId),
-          composition: this.compositionService.get(this.guildId, this.compositionId),
-          characters: this.guildService.listCharacters(this.guildId),
-        }),
+        this.guildService.resolveGuild(this.guildRef).pipe(
+          switchMap((guild) =>
+            forkJoin({
+              guild: of(guild),
+              composition: this.compositionService.resolve(guild.id, this.compositionRef),
+              characters: this.guildService.listCharacters(guild.id),
+            }),
+          ),
+        ),
       );
       this.guild.set(guild);
       this.roster.set(
@@ -126,6 +137,8 @@ export class AssignmentsComponent implements OnInit {
         ),
       );
       this.composition.set(composition);
+      const url = shortUrl(this.router.url, guild, composition);
+      if (url !== this.router.url) void this.router.navigateByUrl(url, { replaceUrl: true });
     } catch (error) {
       this.loadError.set(
         error instanceof HttpErrorResponse && error.status === 403
@@ -135,10 +148,11 @@ export class AssignmentsComponent implements OnInit {
     }
   }
 
+  /** Opens another raid, kept in the query, or another pane, kept in the path. */
   show(params: { raid?: number; tab?: string }): void {
-    void this.router.navigate([], {
+    void this.router.navigate(params.tab ? ['..', params.tab] : [], {
       relativeTo: this.route,
-      queryParams: params,
+      queryParams: params.raid ? { raid: params.raid } : {},
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

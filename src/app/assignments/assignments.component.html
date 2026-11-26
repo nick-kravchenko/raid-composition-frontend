@@ -29,9 +29,7 @@
     @if (raid().members.length === 0) {
       <div class="rc-panel empty">
         <p>This raid has no characters yet.</p>
-        <a class="btn btn-cta" [routerLink]="['/guilds', guildId, 'compositions', compositionId]"
-          >Open composition</a
-        >
+        <a class="btn btn-cta" [routerLink]="compositionLink()">Open composition</a>
       </div>
     } @else {
       <section class="rc-panel raid-groups" aria-label="Raid groups">

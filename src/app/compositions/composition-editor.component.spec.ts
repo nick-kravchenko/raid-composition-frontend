@@ -37,10 +37,11 @@ function makeCharacter(id: string, overrides: Partial<Character> = {}): Characte
 describe('CompositionEditorComponent', () => {
   let fixture: ComponentFixture<CompositionEditorComponent>;
   let component: CompositionEditorComponent;
-  let compositionService: { get: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
+  let compositionService: { resolve: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
 
   const composition: Composition = {
     id: 'c1',
+    number: 1,
     guild_id: 'g1',
     game_version: 'classicann',
     name: 'Kara',
@@ -53,9 +54,9 @@ describe('CompositionEditorComponent', () => {
 
   async function setup(role: GuildRole): Promise<void> {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const guild = { id: 'g1', name: 'G', membership_role: role } as Guild;
+    const guild = { id: 'g1', code: 'g1', name: 'G', membership_role: role } as Guild;
     compositionService = {
-      get: vi.fn().mockReturnValue(of(composition)),
+      resolve: vi.fn().mockReturnValue(of(composition)),
       update: vi.fn().mockReturnValue(of({ ...composition, revision: 5 })),
     };
     const state = signal({ status: 'authenticated', user: { id: 'u1' } });
@@ -70,7 +71,7 @@ describe('CompositionEditorComponent', () => {
         {
           provide: GuildService,
           useValue: {
-            getGuild: () => of(guild),
+            resolveGuild: () => of(guild),
             listCharacters: () =>
               of([
                 makeCharacter('a'),

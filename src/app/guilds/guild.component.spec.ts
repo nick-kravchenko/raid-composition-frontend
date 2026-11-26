@@ -22,6 +22,7 @@ const user: SafeUser = {
 
 const guild = (role: Guild['membership_role']): Guild => ({
   id: 'guild-1',
+  code: 'guild-1',
   name: 'The Mighty',
   realm: 'Silvermoon',
   region: 'eu',
@@ -34,13 +35,13 @@ const guild = (role: Guild['membership_role']): Guild => ({
 });
 
 describe('GuildComponent', () => {
-  let guildService: Pick<GuildService, 'getGuild' | 'listMembers' | 'listCharacters'>;
+  let guildService: Pick<GuildService, 'resolveGuild' | 'listMembers' | 'listCharacters'>;
   let compositions: Pick<CompositionService, 'list'>;
 
   async function open(url: string, state: AuthState, getGuild = of(guild('raider'))) {
     const auth = signal(state);
     guildService = {
-      getGuild: vi.fn().mockReturnValue(getGuild),
+      resolveGuild: vi.fn().mockReturnValue(getGuild),
       listMembers: vi.fn().mockReturnValue(of([])),
       listCharacters: vi.fn().mockReturnValue(of([])),
     };
@@ -90,7 +91,7 @@ describe('GuildComponent', () => {
     expect(el.textContent).toContain('WoW Forever');
     expect(el.querySelector('rc-guild-characters')).not.toBeNull();
     expect(el.querySelector('a[aria-current=page]')?.textContent).toBe('Characters');
-    expect(guildService.getGuild).toHaveBeenCalledExactlyOnceWith('guild-1');
+    expect(guildService.resolveGuild).toHaveBeenCalledExactlyOnceWith('guild-1');
     expect(guildService.listCharacters).toHaveBeenCalledWith('guild-1');
 
     await harness.navigateByUrl('/guilds/guild-1/compositions');
@@ -102,7 +103,20 @@ describe('GuildComponent', () => {
     expect(el.querySelector('a[aria-current=page]')?.textContent).toBe('Compositions');
     expect(compositions.list).toHaveBeenCalledWith('guild-1');
     // The guild is loaded once for both tabs.
-    expect(guildService.getGuild).toHaveBeenCalledTimes(1);
+    expect(guildService.resolveGuild).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles an older id link on the guild code', async () => {
+    const id = 'b37e1fc5-d79a-4a74-823a-faae53e519a2';
+    const harness = await open(
+      `/guilds/${id}/compositions`,
+      signedIn,
+      of({ ...guild('raider'), id, code: 'x7kp2q' }),
+    );
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/guilds/x7kp2q/compositions');
+    expect(guildService.resolveGuild).toHaveBeenCalledExactlyOnceWith(id);
   });
 
   it('asks to sign in without loading anything', async () => {
@@ -111,7 +125,7 @@ describe('GuildComponent', () => {
     expect(harness.routeNativeElement!.textContent).toContain(
       'Please sign in to view guild details.',
     );
-    expect(guildService.getGuild).not.toHaveBeenCalled();
+    expect(guildService.resolveGuild).not.toHaveBeenCalled();
   });
 
   it('shows applicants a pending message instead of the tabs', async () => {

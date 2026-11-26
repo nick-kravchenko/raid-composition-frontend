@@ -5,6 +5,7 @@ import { map } from 'rxjs/operators';
 
 import { API_BASE } from '../app.tokens';
 import { Composition, CompositionRaid, GameVersion } from '../guild.models';
+import { isUuid } from '../links';
 
 @Injectable({ providedIn: 'root' })
 export class CompositionService {
@@ -28,6 +29,18 @@ export class CompositionService {
         withCredentials: true,
       })
       .pipe(map((res) => res.composition));
+  }
+
+  /** A composition by its link reference: its number in the guild, or the id of older links. */
+  resolve(guildId: string, ref: string): Observable<Composition> {
+    return isUuid(ref)
+      ? this.get(guildId, ref)
+      : this.http
+          .get<{ composition: Composition }>(
+            `${this.url(guildId)}/by-number/${encodeURIComponent(ref)}`,
+            { withCredentials: true },
+          )
+          .pipe(map((res) => res.composition));
   }
 
   create(

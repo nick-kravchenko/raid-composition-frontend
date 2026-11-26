@@ -131,9 +131,9 @@ Guilds and rosters are imported from Battle.net (EU TBC Anniversary and WoW Fore
 | --- | --- |
 | `/guilds` | List guilds the current user belongs to; discover and import guilds |
 | `/auth/battlenet/callback` | Completes Battle.net linking and returns to the profile |
-| `/guilds/:id` | Guild page — header and tabs; redirects to `characters` |
-| `/guilds/:id/characters` | Characters tab — roster, members with promotion, roster sync, rank mapping |
-| `/guilds/:id/compositions` | Compositions tab — list, create and delete compositions |
+| `/guilds/:code` | Guild page — header and tabs; redirects to `characters`. Older links with the guild id open the same page and settle on the code. |
+| `/guilds/:code/characters` | Characters tab — roster, members with promotion, roster sync, rank mapping |
+| `/guilds/:code/compositions` | Compositions tab — list, create and delete compositions |
 
 ### Roles
 
@@ -156,7 +156,7 @@ Admin sees **Promote to Raider** / **Promote to Officer** buttons next to each a
 
 ## Assignments
 
-`/guilds/:id/compositions/:compositionId/assignments` shows who does what, worked out from the composition's groups, classes, specs and roles. Nothing is stored: change the composition and the assignments follow. Raid-wide duties cover both games; boss plans cover Gruul and Magtheridon, Serpentshrine Cavern, Tempest Keep, Mount Hyjal and Black Temple. Notes are copied for the MRT addon.
+`/guilds/:code/compositions/:number/assignments/:pane` (for example `/guilds/x7kp2q/compositions/4/assignments/bt?raid=2`) shows who does what, worked out from the composition's groups, classes, specs and roles. Nothing is stored: change the composition and the assignments follow. Raid-wide duties cover both games; boss plans cover Gruul and Magtheridon, Serpentshrine Cavern, Tempest Keep, Mount Hyjal and Black Temple for TBC Anniversary, and Blackwing Lair for WoW Forever. Without a pane the address opens `raid-wide`. Notes are copied for the MRT addon.
 
 ## Project Structure
 

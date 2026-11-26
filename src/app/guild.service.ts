@@ -17,6 +17,7 @@ import {
   GuildsResponse,
   RankMapping,
 } from './guild.models';
+import { isUuid } from './links';
 
 @Injectable({ providedIn: 'root' })
 export class GuildService {
@@ -27,6 +28,17 @@ export class GuildService {
     return this.http
       .get<GuildsResponse>(`${this.apiBase}/guilds`, { withCredentials: true })
       .pipe(map((res) => res.guilds));
+  }
+
+  /** A guild by its link reference: the short code, or the id that older links carry. */
+  resolveGuild(ref: string): Observable<Guild> {
+    return isUuid(ref)
+      ? this.getGuild(ref)
+      : this.http
+          .get<GuildResponse>(`${this.apiBase}/guilds/by-code/${encodeURIComponent(ref)}`, {
+            withCredentials: true,
+          })
+          .pipe(map((res) => res.guild));
   }
 
   getGuild(id: string): Observable<Guild> {
@@ -93,7 +105,11 @@ export class GuildService {
     });
   }
 
-  promoteMember(guildId: string, userId: string, role: 'raider' | 'officer'): Observable<GuildMember> {
+  promoteMember(
+    guildId: string,
+    userId: string,
+    role: 'raider' | 'officer',
+  ): Observable<GuildMember> {
     return this.http
       .patch<{ member: GuildMember }>(
         `${this.apiBase}/guilds/${guildId}/members/${userId}`,

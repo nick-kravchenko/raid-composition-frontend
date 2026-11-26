@@ -74,7 +74,7 @@ import { CompositionService } from './composition.service';
           <ul class="compositions-list">
             @for (composition of visible(); track composition.id) {
               <li>
-                <a [routerLink]="['/guilds', guildId, 'compositions', composition.id]">
+                <a [routerLink]="['/guilds', guildCode, 'compositions', composition.number]">
                   <span class="compositions-name">{{ composition.name }}</span>
                   <span class="rc-muted">
                     {{ composition.raid_size }} man &middot; {{ composition.raids.length }}
@@ -83,7 +83,13 @@ import { CompositionService } from './composition.service';
                 </a>
                 <a
                   class="btn btn-ghost btn--sm"
-                  [routerLink]="['/guilds', guildId, 'compositions', composition.id, 'assignments']"
+                  [routerLink]="[
+                    '/guilds',
+                    guildCode,
+                    'compositions',
+                    composition.number,
+                    'assignments',
+                  ]"
                   >Assignments</a
                 >
                 @if (canEdit()) {
@@ -160,6 +166,7 @@ export class CompositionListComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly guildId = this.context.id;
+  readonly guildCode = this.context.guild()?.code ?? '';
   readonly sizes = RAID_SIZES;
 
   readonly versions = this.context.gameVersions;
@@ -208,7 +215,7 @@ export class CompositionListComponent implements OnInit {
           raid_size: this.raidSize(),
         }),
       );
-      await this.router.navigate(['/guilds', this.guildId, 'compositions', created.id]);
+      await this.router.navigate(['/guilds', this.guildCode, 'compositions', created.number]);
     } catch {
       this.actionError.set('Failed to create composition. Please try again.');
     } finally {

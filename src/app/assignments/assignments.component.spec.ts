@@ -35,6 +35,7 @@ describe('AssignmentsComponent', () => {
   ): Promise<void> {
     const composition = {
       id: 'c1',
+      number: 1,
       name: 'Kara',
       game_version: options.game ?? 'classicann',
       raid_size: 10,
@@ -53,19 +54,29 @@ describe('AssignmentsComponent', () => {
         {
           provide: GuildService,
           useValue: {
-            getGuild: () => of({ id: 'g1', name: 'G' } as Guild),
+            resolveGuild: () => of({ id: 'g1', code: 'g1', name: 'G' } as Guild),
             listCharacters: () => of([character('a', 'Alpha'), character('b', 'Beta')]),
           },
         },
         {
           provide: CompositionService,
-          useValue: { get: () => options.response ?? of(composition) },
+          useValue: { resolve: () => options.response ?? of(composition) },
         },
         {
           provide: ActivatedRoute,
           useValue: {
             snapshot: { paramMap: convertToParamMap({ id: 'g1', compositionId: 'c1' }) },
-            queryParamMap: new BehaviorSubject(convertToParamMap(options.query ?? {})),
+            // The pane is a path parameter; the raid stays in the query.
+            paramMap: new BehaviorSubject(
+              convertToParamMap({
+                id: 'g1',
+                compositionId: 'c1',
+                tab: options.query?.['tab'] ?? '',
+              }),
+            ),
+            queryParamMap: new BehaviorSubject(
+              convertToParamMap({ raid: options.query?.['raid'] ?? '' }),
+            ),
           },
         },
       ],

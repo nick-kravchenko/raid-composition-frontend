@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
@@ -30,6 +30,7 @@ import {
   Guild,
 } from '../guild.models';
 import { GuildService } from '../guild.service';
+import { shortUrl } from '../links';
 import { IconComponent } from '../shared/icon.component';
 import { CharacterTileComponent } from './character-tile.component';
 import { RaidGroupsComponent } from './raid-groups.component';
@@ -80,8 +81,10 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   private readonly compositionService = inject(CompositionService);
   private readonly route = inject(ActivatedRoute);
 
-  readonly guildId = this.route.snapshot.paramMap.get('id') ?? '';
-  private readonly compositionId = this.route.snapshot.paramMap.get('compositionId') ?? '';
+  private readonly router = inject(Router);
+  /** The guild and composition as the address names them: code and number, or older ids. */
+  private readonly guildRef = this.route.snapshot.paramMap.get('id') ?? '';
+  private readonly compositionRef = this.route.snapshot.paramMap.get('compositionId') ?? '';
 
   readonly sizes = RAID_SIZES;
   readonly roleFilters = ROLE_FILTERS;
@@ -118,6 +121,9 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   private inFlight: Promise<void> = Promise.resolve();
   private dirty = false;
   private destroyed = false;
+
+  /** The guild's short code for links, once known. */
+  readonly guildCode = computed(() => this.guild()?.code ?? this.guildRef);
 
   readonly canEdit = computed(() => {
     const role = this.guild()?.membership_role;
@@ -178,12 +184,12 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
     this.loadError.set(null);
     try {
       const { guild, composition, characters } = await firstValueFrom(
-        this.guildService.getGuild(this.guildId).pipe(
+        this.guildService.resolveGuild(this.guildRef).pipe(
           switchMap((guild) =>
             forkJoin({
               guild: of(guild),
-              composition: this.compositionService.get(this.guildId, this.compositionId),
-              characters: this.guildService.listCharacters(this.guildId),
+              composition: this.compositionService.resolve(guild.id, this.compositionRef),
+              characters: this.guildService.listCharacters(guild.id),
             }),
           ),
         ),
@@ -201,6 +207,8 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
       this.dirty = false;
       this.saveStatus.set('saved');
       this.saveError.set(null);
+      const url = shortUrl(this.router.url, guild, composition);
+      if (url !== this.router.url) void this.router.navigateByUrl(url, { replaceUrl: true });
     } catch (error) {
       this.loadError.set(
         error instanceof HttpErrorResponse && error.status === 403
@@ -394,7 +402,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
     this.saveStatus.set('saving');
     try {
       const saved = await firstValueFrom(
-        this.compositionService.update(this.guildId, this.compositionId, {
+        this.compositionService.update(this.guild()!.id, this.composition()!.id, {
           name: this.name().trim(),
           raid_size: this.raidSize(),
           raids: this.raids(),

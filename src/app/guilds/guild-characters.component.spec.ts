@@ -26,6 +26,7 @@ const stubUser: SafeUser = {
 function makeGuild(role: Guild['membership_role']): Guild {
   return {
     id: 'guild-1',
+    code: 'guild-1',
     name: 'The Mighty',
     realm: 'Silvermoon',
     region: 'eu',

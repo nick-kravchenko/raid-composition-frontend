@@ -3,15 +3,15 @@
     <p class="editor-message">Please sign in to view this composition.</p>
   } @else if (loadError()) {
     <p class="editor-message editor-message--error">{{ loadError() }}</p>
-    <a class="btn btn-ghost" [routerLink]="['/guilds', guildId, 'compositions']">Compositions</a>
+    <a class="btn btn-ghost" [routerLink]="['/guilds', guildCode(), 'compositions']">Compositions</a>
   } @else if (composition() === null) {
     <p class="editor-message">Loading&hellip;</p>
   } @else {
     <header class="editor-header">
       <nav class="editor-crumbs" aria-label="Breadcrumb">
-        <a class="rc-crumb" [routerLink]="['/guilds', guildId]">{{ guild()?.name }}</a>
+        <a class="rc-crumb" [routerLink]="['/guilds', guildCode()]">{{ guild()?.name }}</a>
         <span aria-hidden="true">/</span>
-        <a class="rc-crumb" [routerLink]="['/guilds', guildId, 'compositions']">Compositions</a>
+        <a class="rc-crumb" [routerLink]="['/guilds', guildCode(), 'compositions']">Compositions</a>
         <span aria-hidden="true">/</span>
       </nav>
       @if (canEdit()) {
@@ -39,7 +39,7 @@
       }
       <a
         class="btn btn-cta editor-assignments"
-        [routerLink]="['/guilds', guildId, 'compositions', composition()!.id, 'assignments']"
+        [routerLink]="['/guilds', guildCode(), 'compositions', composition()!.number, 'assignments']"
         >Assignments</a
       >
     </header>
