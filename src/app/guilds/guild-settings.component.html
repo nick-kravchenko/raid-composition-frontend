@@ -1,0 +1,143 @@
+@if (guild(); as g) {
+  <header class="rc-panel settings-head">
+    <rc-faction-icon class="settings-crest" [faction]="g.faction" />
+    <div>
+      <h1 class="rc-title">{{ g.name }}</h1>
+      <p class="rc-muted">
+        {{ g.faction | titlecase }}
+        @for (version of gameVersions(); track version.value) {
+          · {{ version.label }}
+        }
+        · {{ realmLabel(g.realm) }} · {{ g.region | uppercase }}
+      </p>
+    </div>
+    @if (g.membership_role) {
+      <span class="rc-badge rc-badge--gold">Your role: {{ g.membership_role | titlecase }}</span>
+    }
+  </header>
+
+  @if (actionError()) {
+    <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
+  }
+
+  <div class="settings-columns">
+    <div class="settings-column">
+      @if (applicants().length > 0 && isAdmin()) {
+        <section class="rc-panel" aria-labelledby="applicants-title">
+          <h2 id="applicants-title" class="rc-heading">
+            Applicants <span class="rc-badge rc-badge--gold">{{ applicants().length }}</span>
+          </h2>
+          <ul class="member-list">
+            @for (member of applicants(); track member.user_id) {
+              <li>
+                <ng-container
+                  [ngTemplateOutlet]="memberRow"
+                  [ngTemplateOutletContext]="{ $implicit: member }"
+                />
+                <div class="member-actions">
+                  <button
+                    class="btn btn-primary btn--sm"
+                    type="button"
+                    [disabled]="promotingUserId() === member.user_id"
+                    (click)="onPromoteMember(member.user_id, 'raider')"
+                  >
+                    Promote to Raider
+                  </button>
+                  <button
+                    class="btn btn-ghost btn--sm"
+                    type="button"
+                    [disabled]="promotingUserId() === member.user_id"
+                    (click)="onPromoteMember(member.user_id, 'officer')"
+                  >
+                    Promote to Officer
+                  </button>
+                  <button
+                    class="btn btn-ghost btn--sm"
+                    type="button"
+                    [disabled]="promotingUserId() === member.user_id"
+                    (click)="onRejectApplicant(member)"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="rc-panel" aria-labelledby="members-title">
+        <h2 id="members-title" class="rc-heading">Members</h2>
+        @if (members().length === 0) {
+          <p class="rc-muted">No members found.</p>
+        }
+        <ul class="member-list">
+          @for (member of listedMembers(); track member.user_id) {
+            <li>
+              <ng-container
+                [ngTemplateOutlet]="memberRow"
+                [ngTemplateOutletContext]="{ $implicit: member }"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <div class="settings-column">
+      <section class="rc-panel" aria-labelledby="sync-title">
+        <div class="rc-bar">
+          <h2 id="sync-title" class="rc-heading">Roster sync</h2>
+          @if (isLeader()) {
+            <button
+              class="btn btn-ghost btn--sm"
+              type="button"
+              (click)="refreshRoster()"
+              [disabled]="syncPending() || syncActive(syncImports())"
+            >
+              {{ syncPending() ? 'Refreshing…' : 'Refresh roster' }}
+            </button>
+          }
+        </div>
+        <rc-import-status [imports]="syncImports()" />
+        @if (syncError()) {
+          <p class="rc-notice rc-notice--error" role="alert">{{ syncError() }}</p>
+        }
+        <p class="rc-muted">Characters and in-game ranks update from Battle.net automatically.</p>
+      </section>
+
+      @if (isLeader() && syncImports().length > 0) {
+        @if (gameVersions().length > 1) {
+          <div class="rc-tabs" role="tablist" aria-label="Game version">
+            @for (version of gameVersions(); track version.value) {
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="rankGame() === version.value"
+                (click)="rankGame.set(version.value)"
+              >
+                {{ version.label }}
+              </button>
+            }
+          </div>
+        }
+        <rc-rank-mapping [guildId]="g.id" [gameVersion]="rankGame()" />
+      }
+    </div>
+  </div>
+}
+
+<ng-template #memberRow let-member>
+  <div class="member">
+    <img class="member-avatar" [src]="member.discord.avatar_url" alt="" />
+    <span class="member-text">
+      <span class="member-name">{{ memberName(member) }}</span>
+      @if (member.discord.username) {
+        <span class="member-handle">&commat;{{ member.discord.username }}</span>
+      }
+    </span>
+    <span class="rc-badge" [class.rc-badge--gold]="member.role === 'admin'">{{
+      member.role | titlecase
+    }}</span>
+  </div>
+</ng-template>

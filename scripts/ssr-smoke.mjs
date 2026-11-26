@@ -132,12 +132,19 @@ const checks = [
     },
   ],
   [
-    'passes cookies refreshed during SSR back to the browser',
+    'passes cookies refreshed during SSR back to the browser, redirects included',
     async () => {
-      const { status, headers } = await get('/', { cookie: 'session=refresh-me' });
+      const cookies = (headers) =>
+        JSON.stringify(headers['set-cookie']) === JSON.stringify(REFRESHED_COOKIES);
+      const page = await get('/profile', { cookie: 'session=refresh-me' });
+      // Signed in without a picked guild, the home page sends the visitor to pick one.
+      const home = await get('/', { cookie: 'session=refresh-me' });
       return (
-        status === 200 &&
-        JSON.stringify(headers['set-cookie']) === JSON.stringify(REFRESHED_COOKIES)
+        page.status === 200 &&
+        cookies(page.headers) &&
+        home.status === 302 &&
+        home.headers.location === '/guilds' &&
+        cookies(home.headers)
       );
     },
   ],

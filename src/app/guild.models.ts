@@ -56,6 +56,8 @@ export interface CharacterOwner {
 
 export interface Character {
   id: string;
+  /** Highest level Battle.net reported; null until a roster sync or profile fetch reports one. */
+  level?: number | null;
   guild_id: string | null;
   game_version: GameVersion;
   user_id: string | null;

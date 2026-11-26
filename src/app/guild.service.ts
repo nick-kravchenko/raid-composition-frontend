@@ -24,6 +24,15 @@ export class GuildService {
   private readonly http = inject(HttpClient);
   private readonly apiBase = inject(API_BASE);
 
+  /** Keeps the guild with the account as the one the app shows. */
+  selectGuild(id: string): Observable<void> {
+    return this.http.put<void>(
+      `${this.apiBase}/guilds/${id}/select`,
+      {},
+      { withCredentials: true },
+    );
+  }
+
   listGuilds(): Observable<Guild[]> {
     return this.http
       .get<GuildsResponse>(`${this.apiBase}/guilds`, { withCredentials: true })

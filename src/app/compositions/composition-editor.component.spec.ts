@@ -7,6 +7,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { Character, Composition, Guild, GuildRole } from '../guild.models';
 import { GuildService } from '../guild.service';
+import { GuildContext } from '../guilds/guild-context';
 import { CompositionEditorComponent } from './composition-editor.component';
 import { CompositionService } from './composition.service';
 
@@ -63,6 +64,7 @@ describe('CompositionEditorComponent', () => {
     TestBed.configureTestingModule({
       imports: [CompositionEditorComponent],
       providers: [
+        GuildContext,
         provideRouter([]),
         {
           provide: AuthService,
@@ -91,6 +93,8 @@ describe('CompositionEditorComponent', () => {
         },
       ],
     });
+    // The guild page loads the guild before opening this page.
+    TestBed.inject(GuildContext).set(guild);
     fixture = TestBed.createComponent(CompositionEditorComponent);
     component = fixture.componentInstance;
     await component.ngOnInit();
@@ -105,6 +109,17 @@ describe('CompositionEditorComponent', () => {
     await setup('admin');
     const ids = component.availableCharacters().map((c) => c.id);
     expect(ids).toEqual(['b']);
+  });
+
+  it('offers only characters at the level cap of the composition game', async () => {
+    await setup('admin');
+    const base = component.characters()[0];
+    component.characters.set([
+      { ...base, id: 'capped', level: 70 },
+      { ...base, id: 'levelling', level: 69 },
+      { ...base, id: 'unknown', level: null },
+    ]);
+    expect(component.availableCharacters().map((c) => c.id)).toEqual(['capped', 'unknown']);
   });
 
   it('keeps characters without a role visible under filters of their class', async () => {

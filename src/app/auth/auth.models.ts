@@ -16,6 +16,8 @@ export interface SafeUser {
   id: string;
   created_at: string;
   discord: SafeDiscordUser;
+  /** The guild the app shows, kept with the account; null until one is picked. */
+  selected_guild?: { id: string; code: string } | null;
 }
 
 export interface SafeDiscordUser {

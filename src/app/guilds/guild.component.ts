@@ -1,4 +1,3 @@
-import { TitleCasePipe, UpperCasePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,33 +8,19 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  ActivatedRoute,
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet,
-} from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { realmLabel } from '../battlenet.service';
 import { GuildService } from '../guild.service';
 import { shortUrl } from '../links';
-import { PageHeaderComponent } from '../shared/page-header.component';
 import { GuildContext } from './guild-context';
+import { GuildSelectionService } from './guild-selection.service';
 
-/** The guild page: header and tabs, with the selected tab as a child route. */
+/** Loads the guild an address names for the guild's pages, which are its child routes. */
 @Component({
   selector: 'rc-guild',
-  imports: [
-    PageHeaderComponent,
-    RouterLink,
-    RouterLinkActive,
-    RouterOutlet,
-    TitleCasePipe,
-    UpperCasePipe,
-  ],
+  imports: [RouterLink, RouterOutlet],
   providers: [GuildContext],
   template: `
     <div class="guild-page">
@@ -48,50 +33,14 @@ import { GuildContext } from './guild-context';
         <p class="rc-panel">Please sign in to view guild details.</p>
       } @else if (context.error()) {
         <p class="rc-notice rc-notice--error">{{ context.error() }}</p>
-      } @else if (context.guild(); as guild) {
-        <rc-page-header [heading]="guild.name" [crumbs]="crumbs" [accent]="guild.faction">
-          <ng-container badges>
-            <span class="rc-badge rc-badge--{{ guild.faction }}">{{
-              guild.faction | titlecase
-            }}</span>
-            @for (version of context.gameVersions(); track version.value) {
-              @if (version.label !== guild.realm) {
-                <span class="rc-badge">{{ version.label }}</span>
-              }
-            }
-            <span class="rc-badge"
-              >{{ realmLabel(guild.realm) }} · {{ guild.region | uppercase }}</span
-            >
-            @if (guild.membership_role) {
-              <span class="rc-badge rc-badge--gold"
-                >Your role: {{ guild.membership_role | titlecase }}</span
-              >
-            }
-          </ng-container>
-        </rc-page-header>
-
+      } @else if (context.guild()) {
         @if (context.isApplicant()) {
           <p class="rc-panel">
             Your application is pending. A guild admin needs to approve you before you can see the
             roster.
           </p>
         } @else {
-          <div>
-            <nav class="rc-folder-tabs" aria-label="Guild sections">
-              @for (tab of tabs; track tab.path) {
-                <a
-                  [routerLink]="tab.path"
-                  routerLinkActive
-                  #active="routerLinkActive"
-                  [attr.aria-current]="active.isActive ? 'page' : null"
-                  >{{ tab.label }}</a
-                >
-              }
-            </nav>
-            <div class="rc-folder-pane">
-              <router-outlet />
-            </div>
-          </div>
+          <router-outlet />
         }
       } @else {
         <p class="rc-muted">Loading&hellip;</p>
@@ -110,17 +59,12 @@ export class GuildComponent {
   private readonly authService = inject(AuthService);
   private readonly guildService = inject(GuildService);
   private readonly router = inject(Router);
+  private readonly selection = inject(GuildSelectionService);
   protected readonly context = inject(GuildContext);
 
   readonly authState = this.authService.state;
   readonly currentUser = this.authService.currentUser;
   readonly unauthenticated = signal(false);
-  readonly realmLabel = realmLabel;
-  readonly crumbs = [{ label: 'Guilds', link: ['/guilds'] }];
-  readonly tabs = [
-    { path: 'characters', label: 'Characters' },
-    { path: 'compositions', label: 'Compositions' },
-  ];
 
   /** The guild as the address names it: its code, or its id in older links. */
   private guildRef: string | null = null;
@@ -159,6 +103,8 @@ export class GuildComponent {
       const guild = await firstValueFrom(this.guildService.resolveGuild(ref));
       if (generation !== this.generation) return;
       this.context.set(guild);
+      // Opening a guild, from the picker or a shared link, makes it the one the app shows.
+      void this.selection.select(guild);
       if (ref !== guild.code)
         void this.router.navigateByUrl(shortUrl(this.router.url, guild), { replaceUrl: true });
     } catch {

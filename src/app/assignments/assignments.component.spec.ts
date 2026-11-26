@@ -8,6 +8,7 @@ import { AuthService } from '../auth/auth.service';
 import { CompositionService } from '../compositions/composition.service';
 import { Character, Composition, GameVersion, Guild } from '../guild.models';
 import { GuildService } from '../guild.service';
+import { GuildContext } from '../guilds/guild-context';
 import { AssignmentsComponent } from './assignments.component';
 
 const character = (id: string, name: string) =>
@@ -49,6 +50,7 @@ describe('AssignmentsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AssignmentsComponent],
       providers: [
+        GuildContext,
         provideRouter([]),
         { provide: AuthService, useValue: { currentUser: computed(() => user()) } },
         {
@@ -81,6 +83,8 @@ describe('AssignmentsComponent', () => {
         },
       ],
     }).compileComponents();
+    // The guild page loads the guild before opening this page.
+    TestBed.inject(GuildContext).set({ id: 'g1', code: 'g1', name: 'G', membership_role: 'raider' } as Guild);
     fixture = TestBed.createComponent(AssignmentsComponent);
     element = fixture.nativeElement;
     fixture.detectChanges();

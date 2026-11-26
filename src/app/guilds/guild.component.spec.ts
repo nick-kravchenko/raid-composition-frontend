@@ -13,6 +13,7 @@ import { Guild } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { GuildCharactersComponent } from './guild-characters.component';
 import { GuildComponent } from './guild.component';
+import { GuildSelectionService } from './guild-selection.service';
 
 const user: SafeUser = {
   id: 'user-1',
@@ -37,6 +38,7 @@ const guild = (role: Guild['membership_role']): Guild => ({
 describe('GuildComponent', () => {
   let guildService: Pick<GuildService, 'resolveGuild' | 'listMembers' | 'listCharacters'>;
   let compositions: Pick<CompositionService, 'list'>;
+  let selection: { select: ReturnType<typeof vi.fn> };
 
   async function open(url: string, state: AuthState, getGuild = of(guild('raider'))) {
     const auth = signal(state);
@@ -45,7 +47,12 @@ describe('GuildComponent', () => {
       listMembers: vi.fn().mockReturnValue(of([])),
       listCharacters: vi.fn().mockReturnValue(of([])),
     };
-    compositions = { list: vi.fn().mockReturnValue(of([])) };
+    compositions = {
+      list: vi.fn().mockReturnValue(
+        of([{ id: 'c', number: 1, name: 'Raid', game_version: 'forever', raid_size: 25, raids: [] }]),
+      ),
+    };
+    selection = { select: vi.fn().mockResolvedValue(undefined) };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -56,6 +63,11 @@ describe('GuildComponent', () => {
               { path: '', pathMatch: 'full', redirectTo: 'characters' },
               { path: 'characters', component: GuildCharactersComponent },
               { path: 'compositions', component: CompositionListComponent },
+              {
+                path: 'assignments',
+                data: { section: 'assignments' },
+                component: CompositionListComponent,
+              },
             ],
           },
         ]),
@@ -71,6 +83,7 @@ describe('GuildComponent', () => {
         },
         { provide: GuildService, useValue: guildService },
         { provide: CompositionService, useValue: compositions },
+        { provide: GuildSelectionService, useValue: selection },
         { provide: BattleNetService, useValue: { guildStatus: () => of({ imports: [] }) } },
       ],
     });
@@ -82,16 +95,14 @@ describe('GuildComponent', () => {
 
   const signedIn: AuthState = { status: 'authenticated', user, session: {} as never };
 
-  it('opens the Characters tab by default and switches to Compositions', async () => {
+  it('opens Characters by default, loads the guild once and remembers it', async () => {
     const harness = await open('/guilds/guild-1', signedIn);
     const el = harness.routeNativeElement!;
 
     expect(TestBed.inject(Router).url).toBe('/guilds/guild-1/characters');
-    expect(el.textContent).toContain('The Mighty');
-    expect(el.textContent).toContain('WoW Forever');
     expect(el.querySelector('rc-guild-characters')).not.toBeNull();
-    expect(el.querySelector('a[aria-current=page]')?.textContent).toBe('Characters');
     expect(guildService.resolveGuild).toHaveBeenCalledExactlyOnceWith('guild-1');
+    expect(selection.select).toHaveBeenCalledExactlyOnceWith(guild('raider'));
     expect(guildService.listCharacters).toHaveBeenCalledWith('guild-1');
 
     await harness.navigateByUrl('/guilds/guild-1/compositions');
@@ -100,8 +111,16 @@ describe('GuildComponent', () => {
 
     expect(el.querySelector('rc-guild-characters')).toBeNull();
     expect(el.querySelector('rc-composition-list')).not.toBeNull();
-    expect(el.querySelector('a[aria-current=page]')?.textContent).toBe('Compositions');
+    expect(el.querySelector('form')).toBeNull(); // raiders cannot create
+    expect(el.querySelector('a[href="/guilds/guild-1/compositions/1"]')).not.toBeNull();
     expect(compositions.list).toHaveBeenCalledWith('guild-1');
+
+    await harness.navigateByUrl('/guilds/guild-1/assignments');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    // Assignments lists the same compositions, linking to their assignments only.
+    expect(el.querySelector('a[href="/guilds/guild-1/assignments/1"]')).not.toBeNull();
+    expect(el.querySelector('a[href="/guilds/guild-1/compositions/1"]')).toBeNull();
     // The guild is loaded once for both tabs.
     expect(guildService.resolveGuild).toHaveBeenCalledTimes(1);
   });
@@ -128,13 +147,12 @@ describe('GuildComponent', () => {
     expect(guildService.resolveGuild).not.toHaveBeenCalled();
   });
 
-  it('shows applicants a pending message instead of the tabs', async () => {
+  it('shows applicants a pending message instead of the guild pages', async () => {
     const harness = await open('/guilds/guild-1/compositions', signedIn, of(guild('applicant')));
     const el = harness.routeNativeElement!;
 
-    expect(el.textContent).toContain('The Mighty');
     expect(el.textContent).toContain('Your application is pending');
-    expect(el.querySelector('nav[aria-label="Guild sections"]')).toBeNull();
+    expect(el.querySelector('rc-composition-list')).toBeNull();
     expect(guildService.listMembers).not.toHaveBeenCalled();
     expect(compositions.list).not.toHaveBeenCalled();
   });

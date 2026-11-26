@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { RAID_SIZES } from '../game-data';
@@ -43,7 +43,7 @@ import { CompositionService } from './composition.service';
           <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
         }
 
-        @if (canEdit()) {
+        @if (canEdit() && section === 'compositions') {
           <form class="rc-panel compositions-create" (submit)="$event.preventDefault(); onCreate()">
             <input
               type="text"
@@ -74,25 +74,14 @@ import { CompositionService } from './composition.service';
           <ul class="compositions-list">
             @for (composition of visible(); track composition.id) {
               <li>
-                <a [routerLink]="['/guilds', guildCode, 'compositions', composition.number]">
+                <a [routerLink]="['/guilds', guildCode, section, composition.number]">
                   <span class="compositions-name">{{ composition.name }}</span>
                   <span class="rc-muted">
                     {{ composition.raid_size }} man &middot; {{ composition.raids.length }}
                     {{ composition.raids.length === 1 ? 'raid' : 'raids' }}
                   </span>
                 </a>
-                <a
-                  class="btn btn-ghost btn--sm"
-                  [routerLink]="[
-                    '/guilds',
-                    guildCode,
-                    'compositions',
-                    composition.number,
-                    'assignments',
-                  ]"
-                  >Assignments</a
-                >
-                @if (canEdit()) {
+                @if (canEdit() && section === 'compositions') {
                   <button
                     class="btn btn-ghost btn--sm"
                     type="button"
@@ -165,6 +154,12 @@ export class CompositionListComponent implements OnInit {
   private readonly compositionService = inject(CompositionService);
   private readonly router = inject(Router);
 
+  /**
+   * The same list serves two pages: Compositions opens the editor and creates or deletes them,
+   * Assignments only opens each composition's assignments.
+   */
+  readonly section: 'compositions' | 'assignments' =
+    inject(ActivatedRoute).snapshot.data['section'] ?? 'compositions';
   readonly guildId = this.context.id;
   readonly guildCode = this.context.guild()?.code ?? '';
   readonly sizes = RAID_SIZES;

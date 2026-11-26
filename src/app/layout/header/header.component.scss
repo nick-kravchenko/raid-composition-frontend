@@ -33,8 +33,13 @@
 
 .nav {
   display: flex;
+  align-items: center;
   gap: 4px;
   margin-right: auto;
+}
+
+.nav-guild {
+  margin-right: 12px;
 }
 
 .nav-link {
@@ -252,6 +257,14 @@
 
   .nav-link {
     padding: 10px 20px;
+  }
+
+  /* The guild picker opens the phone menu, above the guild's pages. */
+  .nav {
+    align-items: stretch;
+  }
+  .nav-guild {
+    margin: 0 0 6px;
   }
 
   .hamburger {

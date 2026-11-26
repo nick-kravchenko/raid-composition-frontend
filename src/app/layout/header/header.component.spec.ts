@@ -7,10 +7,12 @@ import { computed, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { AuthState } from '../../auth/auth.models';
 import { HeaderComponent } from './header.component';
+import { GuildSelectionService } from '../../guilds/guild-selection.service';
 
 describe('HeaderComponent', () => {
   let fixture: ComponentFixture<HeaderComponent>;
   let authState: ReturnType<typeof signal<AuthState>>;
+  const selectedCode = signal<string | null>(null);
   let authService: Pick<
     AuthService,
     'state' | 'currentUser' | 'beginDiscordLogin' | 'loadSession' | 'logout'
@@ -31,11 +33,37 @@ describe('HeaderComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
-      providers: [provideRouter([{ path: 'profile', component: ProfileComponent }]), { provide: AuthService, useValue: authService }],
+      providers: [
+        provideRouter([{ path: 'profile', component: ProfileComponent }]),
+        { provide: AuthService, useValue: authService },
+        {
+          provide: GuildSelectionService,
+          useValue: {
+            guilds: signal([]),
+            code: selectedCode,
+            current: signal(null),
+            select: vi.fn(),
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(HeaderComponent);
     fixture.detectChanges();
+  });
+
+  it("links to the picked guild's pages", () => {
+    selectedCode.set('x7kp2q');
+    fixture.detectChanges();
+    const links = [...fixture.nativeElement.querySelectorAll('.nav-link')].map(
+      (link: HTMLAnchorElement) => [link.textContent?.trim(), link.getAttribute('href')],
+    );
+    expect(links).toEqual([
+      ['Characters', '/guilds/x7kp2q/characters'],
+      ['Compositions', '/guilds/x7kp2q/compositions'],
+      ['Assignments', '/guilds/x7kp2q/assignments'],
+    ]);
+    selectedCode.set(null);
   });
 
   it('starts Discord login from the header action', () => {

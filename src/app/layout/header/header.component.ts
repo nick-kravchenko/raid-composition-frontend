@@ -10,10 +10,12 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AuthService } from '../../auth/auth.service';
 import { SafeUser } from '../../auth/auth.models';
+import { GuildSelectionService } from '../../guilds/guild-selection.service';
+import { GuildSwitcherComponent } from './guild-switcher.component';
 
 @Component({
   selector: 'rc-header',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [GuildSwitcherComponent, RouterLink, RouterLinkActive],
   templateUrl: './header.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.component.scss',
@@ -21,6 +23,13 @@ import { SafeUser } from '../../auth/auth.models';
 export class HeaderComponent {
   private readonly auth = inject(AuthService);
   private readonly el = inject(ElementRef);
+  protected readonly selection = inject(GuildSelectionService);
+  /** The picked guild's pages, as the header links to them. */
+  readonly sections = [
+    { path: 'characters', label: 'Characters' },
+    { path: 'compositions', label: 'Compositions' },
+    { path: 'assignments', label: 'Assignments' },
+  ];
 
   @HostListener('document:click', ['$event.target'])
   onDocumentClick(target: EventTarget | null): void {

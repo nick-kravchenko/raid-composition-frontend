@@ -15,6 +15,7 @@ import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import {
+  atLevelCap,
   CHARACTER_ROLES,
   GAME_VERSIONS,
   RAID_SIZES,
@@ -30,6 +31,7 @@ import {
   Guild,
 } from '../guild.models';
 import { GuildService } from '../guild.service';
+import { GuildContext } from '../guilds/guild-context';
 import { shortUrl } from '../links';
 import { IconComponent } from '../shared/icon.component';
 import { CharacterTileComponent } from './character-tile.component';
@@ -82,8 +84,8 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
 
   private readonly router = inject(Router);
-  /** The guild and composition as the address names them: code and number, or older ids. */
-  private readonly guildRef = this.route.snapshot.paramMap.get('id') ?? '';
+  private readonly context = inject(GuildContext);
+  /** The composition as the address names it: its number, or its id in older links. */
   private readonly compositionRef = this.route.snapshot.paramMap.get('compositionId') ?? '';
 
   readonly sizes = RAID_SIZES;
@@ -123,7 +125,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   private destroyed = false;
 
   /** The guild's short code for links, once known. */
-  readonly guildCode = computed(() => this.guild()?.code ?? this.guildRef);
+  readonly guildCode = computed(() => this.guild()?.code ?? this.context.guild()?.code ?? '');
 
   readonly canEdit = computed(() => {
     const role = this.guild()?.membership_role;
@@ -147,6 +149,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
     const keys = this.roleFilterKeys();
     return this.characters()
       .filter((c) => isAvailable(raids, c, roster))
+      .filter(atLevelCap)
       .filter((c) => !rank || c.rank === rank)
       .filter((c) => keys.size === 0 || matchesRoleFilter(c, keys))
       .sort((a, b) => a.class.localeCompare(b.class) || a.name.localeCompare(b.name));
@@ -184,7 +187,8 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
     this.loadError.set(null);
     try {
       const { guild, composition, characters } = await firstValueFrom(
-        this.guildService.resolveGuild(this.guildRef).pipe(
+        // The guild page loaded the guild before opening this page.
+        of(this.context.guild()!).pipe(
           switchMap((guild) =>
             forkJoin({
               guild: of(guild),

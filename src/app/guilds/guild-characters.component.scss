@@ -1,4 +1,3 @@
-/* Laid out within the guild page, below its header. */
 :host {
   display: grid;
   gap: 14px;
@@ -10,45 +9,6 @@
   gap: 14px;
   min-width: 0;
 }
-
-.member-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.guild-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  align-items: start;
-  gap: 16px;
-
-  @media (max-width: 1080px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Sections share the tab pane's surface, so dividers separate them instead of boxes. */
-.guild-aside {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
-  padding-left: 20px;
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
-
-  @media (max-width: 1080px) {
-    padding: 20px 0 0;
-    border-left: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  > * + * {
-    padding-top: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-}
-
-
 
 .roster-search {
   flex: 1 1 200px;
@@ -248,32 +208,4 @@
 
 .tile-form {
   grid-column: 1 / -1;
-}
-
-.member-list {
-  display: grid;
-  gap: 10px;
-  list-style: none;
-}
-
-.member {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.member-avatar {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.member-name {
-  font-weight: var(--fw-semibold);
-}
-
-.guild-applicants .member-actions {
-  margin-top: 8px;
 }

@@ -1,5 +1,19 @@
 import { CharacterRole, GameVersion, Guild } from './guild.models';
 
+/** The highest level in each game; raids are planned with characters at it. */
+export const LEVEL_CAP: Record<GameVersion, number> = { classicann: 70, forever: 60 };
+
+/**
+ * Whether a character can join a composition of its game. An unknown level counts as capped, so
+ * the roster stays usable until the next sync reports levels.
+ */
+export function atLevelCap(character: {
+  level?: number | null;
+  game_version: GameVersion;
+}): boolean {
+  return character.level == null || character.level >= LEVEL_CAP[character.game_version];
+}
+
 export const GAME_VERSIONS: { value: GameVersion; label: string }[] = [
   { value: 'classicann', label: 'TBC Anniversary' },
   { value: 'forever', label: 'WoW Forever' },

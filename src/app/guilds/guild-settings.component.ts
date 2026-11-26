@@ -1,0 +1,180 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { NgTemplateOutlet, TitleCasePipe, UpperCasePipe, isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  PLATFORM_ID,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import {
+  BattleNetService,
+  BattleNetSync,
+  activeSync,
+  battleNetError,
+  realmLabel,
+} from '../battlenet.service';
+import { GameVersion, GuildMember } from '../guild.models';
+import { GuildService } from '../guild.service';
+import { FactionIconComponent } from '../shared/faction-icon.component';
+import { ImportStatusComponent } from '../shared/import-status.component';
+import { GuildContext } from './guild-context';
+import { RankMappingComponent } from './rank-mapping.component';
+
+/** The guild's data and upkeep: members and applicants, roster sync and main/alt by rank. */
+@Component({
+  selector: 'rc-guild-settings',
+  imports: [
+    FactionIconComponent,
+    ImportStatusComponent,
+    NgTemplateOutlet,
+    RankMappingComponent,
+    TitleCasePipe,
+    UpperCasePipe,
+  ],
+  templateUrl: './guild-settings.component.html',
+  styleUrl: './guild-settings.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GuildSettingsComponent implements OnInit {
+  private readonly guildService = inject(GuildService);
+  private readonly battleNet = inject(BattleNetService);
+  private readonly context = inject(GuildContext);
+  private readonly platformId = inject(PLATFORM_ID);
+
+  readonly guild = this.context.guild;
+  readonly gameVersions = this.context.gameVersions;
+  readonly isAdmin = this.context.isAdmin;
+  readonly isLeader = this.context.isLeader;
+  readonly realmLabel = realmLabel;
+
+  readonly members = signal<GuildMember[]>([]);
+  readonly promotingUserId = signal<string | null>(null);
+  readonly actionError = signal<string | null>(null);
+  readonly applicants = computed(() => this.members().filter((m) => m.role === 'applicant'));
+  /** Admins handle applicants in their own list. */
+  readonly listedMembers = computed(() =>
+    this.isAdmin() ? this.members().filter((m) => m.role !== 'applicant') : this.members(),
+  );
+
+  readonly syncImports = signal<BattleNetSync[]>([]);
+  readonly syncPending = signal(false);
+  readonly syncError = signal('');
+  readonly syncActive = activeSync;
+  /** The game whose in-game ranks are mapped. */
+  readonly rankGame = signal<GameVersion>('classicann');
+
+  private syncTimer: ReturnType<typeof setTimeout> | undefined;
+  private syncPolls = 0;
+  private syncRequest = 0;
+  private generation = 0;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.generation++;
+      clearTimeout(this.syncTimer);
+    });
+  }
+
+  async ngOnInit(): Promise<void> {
+    const generation = ++this.generation;
+    const [first] = this.gameVersions();
+    if (first) this.rankGame.set(first.value);
+    try {
+      const members = await firstValueFrom(this.guildService.listMembers(this.context.id));
+      if (generation !== this.generation) return;
+      this.members.set(members);
+    } catch {
+      if (generation === this.generation)
+        this.actionError.set('Failed to load the members. Please try again.');
+    }
+    await this.loadSync(generation);
+  }
+
+  private async loadSync(generation: number): Promise<void> {
+    const id = this.context.id;
+    clearTimeout(this.syncTimer);
+    const request = ++this.syncRequest;
+    try {
+      const wasActive = activeSync(this.syncImports());
+      const { imports } = await firstValueFrom(this.battleNet.guildStatus(id));
+      if (generation !== this.generation || request !== this.syncRequest) return;
+      this.syncImports.set(imports);
+      this.syncError.set('');
+      if (wasActive && !activeSync(imports)) {
+        // Roles follow in-game ranks; losing access closes this page.
+        const guild = await firstValueFrom(this.guildService.getGuild(id));
+        if (generation !== this.generation || request !== this.syncRequest) return;
+        this.context.set(guild);
+        if (guild.membership_role === 'applicant') return;
+        const members = await firstValueFrom(this.guildService.listMembers(id));
+        if (generation !== this.generation || request !== this.syncRequest) return;
+        this.members.set(members);
+      }
+      if (activeSync(imports) && this.syncPolls++ < 60 && isPlatformBrowser(this.platformId))
+        this.syncTimer = setTimeout(() => void this.loadSync(generation), 5000);
+    } catch (error) {
+      if (generation !== this.generation || request !== this.syncRequest) return;
+      if (error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status))
+        this.context.fail(
+          'Your guild access changed. Pick another guild in the header to continue.',
+        );
+      else this.syncError.set(battleNetError(error));
+    }
+  }
+
+  async refreshRoster(): Promise<void> {
+    if (!this.isLeader() || this.syncPending()) return;
+    clearTimeout(this.syncTimer);
+    this.syncRequest++;
+    this.syncPending.set(true);
+    this.syncError.set('');
+    this.syncPolls = 0;
+    const generation = this.generation;
+    try {
+      const { imports } = await firstValueFrom(this.battleNet.syncGuild(this.context.id));
+      if (generation !== this.generation) return;
+      this.syncImports.set(imports);
+      await this.loadSync(generation);
+    } catch (error) {
+      if (generation === this.generation) this.syncError.set(battleNetError(error));
+    } finally {
+      if (generation === this.generation) this.syncPending.set(false);
+    }
+  }
+
+  async onPromoteMember(userId: string, role: 'raider' | 'officer'): Promise<void> {
+    this.promotingUserId.set(userId);
+    try {
+      await firstValueFrom(this.guildService.promoteMember(this.context.id, userId, role));
+      this.members.update((list) => list.map((m) => (m.user_id === userId ? { ...m, role } : m)));
+    } catch {
+      this.actionError.set('Failed to promote the member. Please try again.');
+    } finally {
+      this.promotingUserId.set(null);
+    }
+  }
+
+  async onRejectApplicant(member: GuildMember): Promise<void> {
+    if (
+      !window.confirm('Reject this guild application? Verified Battle.net ownership is retained.')
+    )
+      return;
+    this.actionError.set(null);
+    try {
+      await firstValueFrom(this.guildService.rejectApplicant(this.context.id, member.user_id));
+      this.members.update((list) => list.filter((m) => m.user_id !== member.user_id));
+    } catch {
+      this.actionError.set('Failed to reject the applicant. Please try again.');
+    }
+  }
+
+  memberName(member: GuildMember): string {
+    return member.discord.global_name ?? member.discord.username ?? 'Discord user';
+  }
+}

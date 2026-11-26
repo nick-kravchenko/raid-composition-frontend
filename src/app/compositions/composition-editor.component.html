@@ -9,8 +9,6 @@
   } @else {
     <header class="editor-header">
       <nav class="editor-crumbs" aria-label="Breadcrumb">
-        <a class="rc-crumb" [routerLink]="['/guilds', guildCode()]">{{ guild()?.name }}</a>
-        <span aria-hidden="true">/</span>
         <a class="rc-crumb" [routerLink]="['/guilds', guildCode(), 'compositions']">Compositions</a>
         <span aria-hidden="true">/</span>
       </nav>
@@ -39,7 +37,7 @@
       }
       <a
         class="btn btn-cta editor-assignments"
-        [routerLink]="['/guilds', guildCode(), 'compositions', composition()!.number, 'assignments']"
+        [routerLink]="['/guilds', guildCode(), 'assignments', composition()!.number]"
         >Assignments</a
       >
     </header>

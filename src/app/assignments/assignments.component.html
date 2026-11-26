@@ -9,7 +9,12 @@
   } @else if (composition() === null) {
     <p class="rc-panel">Loading&hellip;</p>
   } @else {
-    <rc-page-header heading="Assignments" [crumbs]="crumbs()" [accent]="guild()?.faction ?? null">
+    <rc-page-header
+      [heading]="composition()!.name"
+      [crumbs]="crumbs()"
+      [accent]="guild()?.faction ?? null"
+    >
+      <a actions class="btn btn-ghost" [routerLink]="compositionLink()">Edit composition</a>
       @if (raids().length > 1) {
         <div actions class="rc-tabs" role="tablist" aria-label="Raid">
           @for (item of raids(); track $index) {

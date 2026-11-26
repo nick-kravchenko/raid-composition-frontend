@@ -20,6 +20,7 @@ import { sanitizeRaids } from '../compositions/composition-editor';
 import { CompositionService } from '../compositions/composition.service';
 import { Character, Composition, CompositionRaid, Guild } from '../guild.models';
 import { GuildService } from '../guild.service';
+import { GuildContext } from '../guilds/guild-context';
 import { shortUrl } from '../links';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { Boss, ICONS, IconName, RaidRoster, TextExport, Who } from './assignment.models';
@@ -42,8 +43,8 @@ export class AssignmentsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  /** The guild and composition as the address names them: code and number, or older ids. */
-  private readonly guildRef = this.route.snapshot.paramMap.get('id') ?? '';
+  private readonly context = inject(GuildContext);
+  /** The composition as the address names it: its number, or its id in older links. */
   private readonly compositionRef = this.route.snapshot.paramMap.get('compositionId') ?? '';
   private readonly params = toSignal(this.route.paramMap);
   private readonly query = toSignal(this.route.queryParamMap);
@@ -61,15 +62,12 @@ export class AssignmentsComponent implements OnInit {
   /** Links to the composition, by short references once they are known. */
   readonly compositionLink = computed(() => [
     '/guilds',
-    this.guild()?.code ?? this.guildRef,
+    this.context.guild()?.code ?? '',
     'compositions',
     String(this.composition()?.number ?? this.compositionRef),
   ]);
   readonly crumbs = computed(() => [
-    { label: 'Guilds', link: ['/guilds'] },
-    { label: this.guild()?.name ?? 'Guild', link: this.compositionLink().slice(0, 2) },
-    { label: 'Compositions', link: this.compositionLink().slice(0, 3) },
-    { label: this.composition()?.name ?? 'Composition', link: this.compositionLink() },
+    { label: 'Assignments', link: ['/guilds', this.context.guild()?.code ?? '', 'assignments'] },
   ]);
   readonly raids = computed<CompositionRaid[]>(() => {
     const composition = this.composition();
@@ -118,7 +116,8 @@ export class AssignmentsComponent implements OnInit {
     this.loadError.set(null);
     try {
       const { guild, composition, characters } = await firstValueFrom(
-        this.guildService.resolveGuild(this.guildRef).pipe(
+        // The guild page loaded the guild before opening this page.
+        of(this.context.guild()!).pipe(
           switchMap((guild) =>
             forkJoin({
               guild: of(guild),

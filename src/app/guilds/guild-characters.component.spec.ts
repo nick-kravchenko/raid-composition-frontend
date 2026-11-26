@@ -241,28 +241,6 @@ describe('GuildCharactersComponent', () => {
     });
   });
 
-  it('clears cached roster and management state if synchronization revokes guild access', async () => {
-    setupModule(
-      { status: 'authenticated', user: stubUser, session: {} as never },
-      'admin',
-      [],
-      [makeCharacter('c1', 'warrior', 'Fury')],
-    );
-    await createComponent();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const bnet = TestBed.inject(BattleNetService);
-    vi.mocked(bnet.guildStatus).mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 403 })),
-    );
-    await component.refreshRoster();
-    const context = TestBed.inject(GuildContext);
-    expect(context.guild()).toBeNull();
-    expect(context.error()).toContain('access changed');
-    expect(component.characters()).toEqual([]);
-    expect(component.members()).toEqual([]);
-  });
-
   it('raiders see the owner as text instead of the bind control', async () => {
     const unbound = {
       ...makeCharacter('c1', 'warrior', 'Fury'),
@@ -282,39 +260,6 @@ describe('GuildCharactersComponent', () => {
 
     expect(fixture.nativeElement.querySelector('.guild-detail-character-owner')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Lazykit');
-  });
-
-  it('non-admin membership role hides promotion buttons', async () => {
-    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'raider', [
-      stubMember,
-    ]);
-    await createComponent();
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const allButtons: NodeListOf<HTMLButtonElement> =
-      fixture.nativeElement.querySelectorAll('button');
-    const promoteBtn = Array.from(allButtons).find((b) => b.textContent?.includes('Promote'));
-    expect(promoteBtn).toBeUndefined();
-  });
-
-  it('onPromoteMember calls promoteMember and updates the member role in the signal', async () => {
-    setupModule({ status: 'authenticated', user: stubUser, session: {} as never }, 'admin', [
-      stubMember,
-    ]);
-    await createComponent();
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    await component.onPromoteMember('user-2', 'raider');
-    fixture.detectChanges();
-
-    expect(guildService.promoteMember).toHaveBeenCalledWith('guild-1', 'user-2', 'raider');
-    const updatedMember = component.members().find((m) => m.user_id === 'user-2');
-    expect(updatedMember?.role).toBe('raider');
   });
 
   it('groupedByClass returns empty array when characters signal is empty', async () => {
@@ -473,8 +418,6 @@ describe('GuildCharactersComponent roster view', () => {
     expect(component.gameVersion()).toBe('forever');
     expect(el.querySelector('[role=tab]')).toBeNull();
     expect(el.querySelectorAll('.tile')).toHaveLength(2);
-    expect(component.applicants()).toHaveLength(1);
-    expect(component.listedMembers().map((m) => m.user_id)).toEqual(['m']);
 
     component.roleFilter.set('tank');
     fixture.detectChanges();

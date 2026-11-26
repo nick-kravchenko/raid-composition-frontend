@@ -2,257 +2,146 @@
   <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
 }
 
-<div class="guild-columns">
-  <!-- The guild page's tab names this section; only a guild with both games needs a switcher. -->
-  <section class="rc-panel roster" aria-label="Characters">
-    @if (gameVersions().length > 1) {
-      <div class="rc-bar">
-        <div class="rc-tabs" role="tablist" aria-label="Game version">
-          @for (version of gameVersions(); track version.value) {
-            <button
-              type="button"
-              role="tab"
-              [attr.aria-selected]="gameVersion() === version.value"
-              (click)="gameVersion.set(version.value); onCharacterFormCancelled()"
-            >
-              {{ version.label }} ({{ versionCount(version.value) }})
-            </button>
-          }
-        </div>
-      </div>
-    }
-    @if (versionCount(gameVersion()) > 0) {
-      <div class="rc-bar roster-tools">
-        <div class="role-chips" role="group" aria-label="Filter by role">
-          @for (item of roleCounts(); track item.value) {
-            <button
-              type="button"
-              class="role-chip"
-              [attr.aria-pressed]="roleFilter() === item.value"
-              (click)="roleFilter.set(roleFilter() === item.value ? null : item.value)"
-            >
-              @if (item.value !== 'unknown') {
-                <img [src]="'assets/icons/icon_' + item.value + '.png'" alt="" />
-              }
-              {{ item.label }} <strong>{{ item.count }}</strong>
-            </button>
-          }
-        </div>
-        <input
-          type="text"
-          class="roster-search"
-          placeholder="Search name, spec or player"
-          aria-label="Search characters"
-          [value]="search()"
-          (input)="search.set($any($event.target).value)"
-        />
-      </div>
-    }
-
-    @if (groupedByClass().length === 0) {
-      <p class="rc-muted">
-        {{ search() || roleFilter() ? 'No characters match your search.' : 'No characters found.' }}
-      </p>
-    }
-    @for (group of groupedByClass(); track group.className) {
-      <section>
-        <h3 class="roster-class" [style.color]="classColor(group.className)">
-          <img [src]="'assets/icons/' + classIcon(group.className)" alt="" />
-          {{ group.className | titlecase }}
-          <span class="rc-muted">{{ group.characters.length }}</span>
-        </h3>
-        <ul class="roster-grid">
-          @for (character of group.characters; track character.id) {
-            <li class="tile">
-              <a class="tile-link" [routerLink]="['/characters', character.id]">
-                <img
-                  class="tile-icon"
-                  [src]="'assets/icons/' + characterIcon(character)"
-                  [title]="character.spec || 'No spec'"
-                  width="36"
-                  height="36"
-                  alt=""
-                />
-                <span class="rc-sr">{{ character.spec || 'No spec' }}</span>
-                <span class="tile-text">
-                  <span class="tile-name" [style.color]="classColor(character.class)">
-                    <span
-                      class="tile-rank tile-rank--{{ character.rank }}"
-                      [class.tile-rank--override]="character.rank_override"
-                      [title]="rankTitle(character)"
-                    ></span
-                    ><span class="rc-sr">{{ character.rank }}</span
-                    ><span class="tile-ellipsis" [title]="character.name">{{
-                      character.name
-                    }}</span>
-                  </span>
-                </span>
-                <span class="tile-side">
-                  @if (characterPlayer(character); as player) {
-                    <span class="tile-player tile-ellipsis" [title]="player">{{ player }}</span>
-                  }
-                </span>
-              </a>
-              @if (character.can_manage) {
-                <button
-                  class="tile-edit"
-                  type="button"
-                  [attr.aria-label]="'Edit ' + character.name"
-                  [attr.aria-expanded]="editingCharacter()?.id === character.id"
-                  (click)="onEditCharacter(character)"
-                >
-                  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                    <path
-                      d="M13.6 3.3l3.1 3.1L7 16.1l-3.7.6.6-3.7z"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.6"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                </button>
-              }
-              @if (character.can_release_owner) {
-                <button
-                  class="tile-edit"
-                  type="button"
-                  title="Release owner"
-                  [attr.aria-label]="'Release owner of ' + character.name"
-                  [disabled]="releasingCharacterId() !== null"
-                  (click)="onReleaseOwner(character)"
-                >
-                  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                    <path
-                      d="M8 12l4-4M9 6l2-2a3.2 3.2 0 0 1 5 5l-2 2M11 14l-2 2a3.2 3.2 0 0 1-5-5l2-2M4 4l12 12"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.6"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                  <span class="rc-sr">Release owner</span>
-                </button>
-              }
-            </li>
-            @if (showCharacterForm() && editingCharacter()?.id === character.id) {
-              <li class="tile-form">
-                <rc-character-form
-                  [character]="character"
-                  (saved)="onCharacterSaved($event)"
-                  (cancelled)="onCharacterFormCancelled()"
-                />
-              </li>
-            }
-          }
-        </ul>
-      </section>
-    }
-  </section>
-
-  <aside class="guild-aside">
-    @if (applicants().length > 0 && isAdmin()) {
-      <section class="rc-panel guild-applicants" aria-labelledby="applicants-title">
-        <h2 id="applicants-title" class="rc-heading">
-          Applicants <span class="rc-badge rc-badge--gold">{{ applicants().length }}</span>
-        </h2>
-        <ul class="member-list">
-          @for (member of applicants(); track member.user_id) {
-            <li>
-              <ng-container
-                [ngTemplateOutlet]="memberRow"
-                [ngTemplateOutletContext]="{ $implicit: member }"
-              />
-              <div class="member-actions">
-                <button
-                  class="btn btn-primary btn--sm"
-                  type="button"
-                  [disabled]="promotingUserId() === member.user_id"
-                  (click)="onPromoteMember(member.user_id, 'raider')"
-                >
-                  Promote to Raider
-                </button>
-                <button
-                  class="btn btn-ghost btn--sm"
-                  type="button"
-                  [disabled]="promotingUserId() === member.user_id"
-                  (click)="onPromoteMember(member.user_id, 'officer')"
-                >
-                  Promote to Officer
-                </button>
-                <button
-                  class="btn btn-ghost btn--sm"
-                  type="button"
-                  [disabled]="promotingUserId() === member.user_id"
-                  (click)="onRejectApplicant(member)"
-                >
-                  Reject
-                </button>
-              </div>
-            </li>
-          }
-        </ul>
-      </section>
-    }
-
-    <section class="rc-panel" aria-labelledby="members-title">
-      <h2 id="members-title" class="rc-heading">Members</h2>
-      @if (members().length === 0) {
-        <p class="rc-muted">No members found.</p>
-      }
-      <ul class="member-list">
-        @for (member of listedMembers(); track member.user_id) {
-          <li>
-            <ng-container
-              [ngTemplateOutlet]="memberRow"
-              [ngTemplateOutletContext]="{ $implicit: member }"
-            />
-          </li>
-        }
-      </ul>
-    </section>
-
-    <section class="rc-panel" aria-labelledby="sync-title">
-      <div class="rc-bar">
-        <h2 id="sync-title" class="rc-heading">Roster sync</h2>
-        @if (isLeader()) {
+<!-- The header names this page; only a guild with both games needs a switcher. -->
+<section class="rc-panel roster" aria-label="Characters">
+  @if (gameVersions().length > 1) {
+    <div class="rc-bar">
+      <div class="rc-tabs" role="tablist" aria-label="Game version">
+        @for (version of gameVersions(); track version.value) {
           <button
-            class="btn btn-ghost btn--sm"
             type="button"
-            (click)="refreshRoster()"
-            [disabled]="syncPending() || syncActive(syncImports())"
+            role="tab"
+            [attr.aria-selected]="gameVersion() === version.value"
+            (click)="gameVersion.set(version.value); onCharacterFormCancelled()"
           >
-            {{ syncPending() ? 'Refreshing…' : 'Refresh roster' }}
+            {{ version.label }} ({{ versionCount(version.value) }})
           </button>
         }
       </div>
-      <rc-import-status [imports]="syncImports()" />
-      @if (syncError()) {
-        <p class="rc-notice rc-notice--error" role="alert">{{ syncError() }}</p>
-      }
-      <p class="rc-muted">Characters and in-game ranks update from Battle.net automatically.</p>
-    </section>
-
-    @if (isLeader() && syncImports().length > 0) {
-      <rc-rank-mapping
-        [guildId]="guild()!.id"
-        [gameVersion]="gameVersion()"
-        (changed)="onRanksChanged()"
+    </div>
+  }
+  @if (versionCount(gameVersion()) > 0) {
+    <div class="rc-bar roster-tools">
+      <div class="role-chips" role="group" aria-label="Filter by role">
+        @for (item of roleCounts(); track item.value) {
+          <button
+            type="button"
+            class="role-chip"
+            [attr.aria-pressed]="roleFilter() === item.value"
+            (click)="roleFilter.set(roleFilter() === item.value ? null : item.value)"
+          >
+            @if (item.value !== 'unknown') {
+              <img [src]="'assets/icons/icon_' + item.value + '.png'" alt="" />
+            }
+            {{ item.label }} <strong>{{ item.count }}</strong>
+          </button>
+        }
+      </div>
+      <input
+        type="text"
+        class="roster-search"
+        placeholder="Search name, spec or player"
+        aria-label="Search characters"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
       />
-    }
-  </aside>
-</div>
+    </div>
+  }
 
-<ng-template #memberRow let-member>
-  <div class="member">
-    <img class="member-avatar" [src]="member.discord.avatar_url" alt="" />
-    <span class="tile-text">
-      <span class="member-name tile-ellipsis">{{ memberName(member) }}</span>
-      @if (member.discord.username) {
-        <span class="tile-sub tile-ellipsis">&commat;{{ member.discord.username }}</span>
-      }
-    </span>
-    <span class="rc-badge" [class.rc-badge--gold]="member.role === 'admin'">{{
-      member.role | titlecase
-    }}</span>
-  </div>
-</ng-template>
+  @if (groupedByClass().length === 0) {
+    <p class="rc-muted">
+      {{ search() || roleFilter() ? 'No characters match your search.' : 'No characters found.' }}
+    </p>
+  }
+  @for (group of groupedByClass(); track group.className) {
+    <section>
+      <h3 class="roster-class" [style.color]="classColor(group.className)">
+        <img [src]="'assets/icons/' + classIcon(group.className)" alt="" />
+        {{ group.className | titlecase }}
+        <span class="rc-muted">{{ group.characters.length }}</span>
+      </h3>
+      <ul class="roster-grid">
+        @for (character of group.characters; track character.id) {
+          <li class="tile">
+            <a class="tile-link" [routerLink]="['/characters', character.id]">
+              <img
+                class="tile-icon"
+                [src]="'assets/icons/' + characterIcon(character)"
+                [title]="character.spec || 'No spec'"
+                width="36"
+                height="36"
+                alt=""
+              />
+              <span class="rc-sr">{{ character.spec || 'No spec' }}</span>
+              <span class="tile-text">
+                <span class="tile-name" [style.color]="classColor(character.class)">
+                  <span
+                    class="tile-rank tile-rank--{{ character.rank }}"
+                    [class.tile-rank--override]="character.rank_override"
+                    [title]="rankTitle(character)"
+                  ></span
+                  ><span class="rc-sr">{{ character.rank }}</span
+                  ><span class="tile-ellipsis" [title]="character.name">{{ character.name }}</span>
+                </span>
+              </span>
+              <span class="tile-side">
+                @if (characterPlayer(character); as player) {
+                  <span class="tile-player tile-ellipsis" [title]="player">{{ player }}</span>
+                }
+              </span>
+            </a>
+            @if (character.can_manage) {
+              <button
+                class="tile-edit"
+                type="button"
+                [attr.aria-label]="'Edit ' + character.name"
+                [attr.aria-expanded]="editingCharacter()?.id === character.id"
+                (click)="onEditCharacter(character)"
+              >
+                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                  <path
+                    d="M13.6 3.3l3.1 3.1L7 16.1l-3.7.6.6-3.7z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            }
+            @if (character.can_release_owner) {
+              <button
+                class="tile-edit"
+                type="button"
+                title="Release owner"
+                [attr.aria-label]="'Release owner of ' + character.name"
+                [disabled]="releasingCharacterId() !== null"
+                (click)="onReleaseOwner(character)"
+              >
+                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                  <path
+                    d="M8 12l4-4M9 6l2-2a3.2 3.2 0 0 1 5 5l-2 2M11 14l-2 2a3.2 3.2 0 0 1-5-5l2-2M4 4l12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <span class="rc-sr">Release owner</span>
+              </button>
+            }
+          </li>
+          @if (showCharacterForm() && editingCharacter()?.id === character.id) {
+            <li class="tile-form">
+              <rc-character-form
+                [character]="character"
+                (saved)="onCharacterSaved($event)"
+                (cancelled)="onCharacterFormCancelled()"
+              />
+            </li>
+          }
+        }
+      </ul>
+    </section>
+  }
+</section>

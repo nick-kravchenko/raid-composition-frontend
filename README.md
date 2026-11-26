@@ -129,11 +129,18 @@ Guilds and rosters are imported from Battle.net (EU TBC Anniversary and WoW Fore
 
 | Route | Description |
 | --- | --- |
+| `/` | Signed in: opens the picked guild's Characters, or `/guilds` when none is picked |
 | `/guilds` | List guilds the current user belongs to; discover and import guilds |
 | `/auth/battlenet/callback` | Completes Battle.net linking and returns to the profile |
-| `/guilds/:code` | Guild page — header and tabs; redirects to `characters`. Older links with the guild id open the same page and settle on the code. |
-| `/guilds/:code/characters` | Characters tab — roster, members with promotion, roster sync, rank mapping |
-| `/guilds/:code/compositions` | Compositions tab — list, create and delete compositions |
+| `/guilds/:code` | Redirects to `characters`. Older links with the guild id open the same page and settle on the code. Opening a guild makes it the picked one. |
+| `/guilds/:code/characters` | Roster by class with search and role filters |
+| `/guilds/:code/compositions` | Compositions; each opens the editor. Admins and officers create and delete them. |
+| `/guilds/:code/compositions/:number` | Composition editor, with a link to its assignments. Only characters at the level cap (70 TBC Anniversary, 60 WoW Forever) are offered. |
+| `/guilds/:code/assignments` | The same compositions; each opens its assignments |
+| `/guilds/:code/assignments/:number/:pane` | Assignments of one composition, with a link back to the composition |
+| `/guilds/:code/settings` | Guild data, members and applicants, roster sync, main/alt by in-game rank |
+
+The header's guild picker switches guilds (kept with the account, so every device opens the same one), opens the picked guild's settings and leads to importing another guild. Its Characters, Compositions and Assignments links follow the picked guild. On phones the picker heads the menu.
 
 ### Roles
 
