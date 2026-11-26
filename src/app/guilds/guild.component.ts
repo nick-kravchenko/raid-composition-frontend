@@ -61,8 +61,16 @@ import { GuildContext } from './guild-context';
               >
             }
           </ng-container>
-          @if (!context.isApplicant()) {
-            <nav actions class="rc-tabs" aria-label="Guild sections">
+        </rc-page-header>
+
+        @if (context.isApplicant()) {
+          <p class="rc-panel">
+            Your application is pending. A guild admin needs to approve you before you can see the
+            roster.
+          </p>
+        } @else {
+          <div>
+            <nav class="rc-folder-tabs" aria-label="Guild sections">
               @for (tab of tabs; track tab.path) {
                 <a
                   [routerLink]="tab.path"
@@ -73,16 +81,10 @@ import { GuildContext } from './guild-context';
                 >
               }
             </nav>
-          }
-        </rc-page-header>
-
-        @if (context.isApplicant()) {
-          <p class="rc-panel">
-            Your application is pending. A guild admin needs to approve you before you can see the
-            roster.
-          </p>
-        } @else {
-          <router-outlet />
+            <div class="rc-folder-pane">
+              <router-outlet />
+            </div>
+          </div>
         }
       } @else {
         <p class="rc-muted">Loading&hellip;</p>

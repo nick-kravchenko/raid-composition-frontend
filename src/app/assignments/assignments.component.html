@@ -47,7 +47,7 @@
         </div>
       </section>
 
-      <nav class="panes" aria-label="Assignments">
+      <nav class="panes rc-folder-tabs" aria-label="Assignments">
         @for (option of panes(); track option.key) {
           <button
             type="button"
@@ -56,93 +56,95 @@
             (click)="show({ tab: option.key })"
           >
             <img [src]="icon(option.icon)" alt="" />
-            <span>{{ option.label }}</span>
+            <span class="rc-sr">{{ option.label }}</span>
           </button>
         }
       </nav>
 
-      @if (copyError()) {
-        <p class="rc-notice rc-notice--error" role="alert">
-          Copying failed. Allow clipboard access and try again.
-        </p>
-      }
-      @if (pane(); as current) {
-        @if (current.exports.length > 0) {
-          <div class="exports">
-            @for (item of current.exports; track item.label) {
-              <button class="btn btn-cta" type="button" (click)="copy(item.label, item)">
-                {{ copied() === item.label ? 'Copied' : 'Copy ' + item.label }}
-              </button>
+      <div class="rc-folder-pane">
+        @if (copyError()) {
+          <p class="rc-notice rc-notice--error" role="alert">
+            Copying failed. Allow clipboard access and try again.
+          </p>
+        }
+        @if (pane(); as current) {
+          @if (current.exports.length > 0) {
+            <div class="exports">
+              @for (item of current.exports; track item.label) {
+                <button class="btn btn-cta" type="button" (click)="copy(item.label, item)">
+                  {{ copied() === item.label ? 'Copied' : 'Copy ' + item.label }}
+                </button>
+              }
+            </div>
+          }
+          <div [class.bosses--wide]="activePane().key === 'raid-wide'" class="bosses">
+            @for (boss of current.bosses; track boss.key) {
+              <section class="rc-panel boss">
+                <header class="rc-bar">
+                  <h2><img [src]="icon(boss.icon)" alt="" />{{ boss.title }}</h2>
+                  @if (boss.note; as note) {
+                    <button
+                      class="btn btn-ghost btn--sm"
+                      type="button"
+                      (click)="copy(boss.key, { label: boss.title, text: note })"
+                    >
+                      {{ copied() === boss.key ? 'Copied' : 'MRT note' }}
+                    </button>
+                  }
+                  @if (boss.plan) {
+                    <button class="btn btn-ghost btn--sm" type="button" (click)="openPlan(boss)">
+                      Plan
+                    </button>
+                  }
+                </header>
+                <div class="cards">
+                  @for (card of boss.cards; track card.title) {
+                    <article class="card">
+                      <header>
+                        <h3><img [src]="icon(card.icon)" alt="" />{{ card.title }}</h3>
+                        @if (card.export; as item) {
+                          <button
+                            class="btn btn-ghost btn--sm"
+                            type="button"
+                            (click)="copy(card.title, item)"
+                          >
+                            {{ copied() === card.title ? 'Copied' : item.label }}
+                          </button>
+                        }
+                      </header>
+                      <ul>
+                        @for (action of card.actions; track $index) {
+                          <li>
+                            @if (asCharacter(action.caster); as character) {
+                              <rc-character-tile [character]="character" />
+                            } @else {
+                              <span class="text">{{ asText(action.caster) }}</span>
+                            }
+                            @if (asCharacter(action.target); as character) {
+                              <rc-character-tile [character]="character" />
+                            } @else {
+                              <span class="text">
+                                @if (action.icon) {
+                                  <img [src]="icon(action.icon)" alt="" />
+                                }
+                                {{ asText(action.target) }}
+                              </span>
+                            }
+                          </li>
+                        } @empty {
+                          <li class="none">Nobody available</li>
+                        }
+                      </ul>
+                    </article>
+                  } @empty {
+                    <p class="rc-muted">No assignments found</p>
+                  }
+                </div>
+              </section>
             }
           </div>
         }
-        <div [class.bosses--wide]="activePane().key === 'raid-wide'" class="bosses">
-          @for (boss of current.bosses; track boss.key) {
-            <section class="rc-panel boss">
-              <header class="rc-bar">
-                <h2><img [src]="icon(boss.icon)" alt="" />{{ boss.title }}</h2>
-                @if (boss.note; as note) {
-                  <button
-                    class="btn btn-ghost btn--sm"
-                    type="button"
-                    (click)="copy(boss.key, { label: boss.title, text: note })"
-                  >
-                    {{ copied() === boss.key ? 'Copied' : 'MRT note' }}
-                  </button>
-                }
-                @if (boss.plan) {
-                  <button class="btn btn-ghost btn--sm" type="button" (click)="openPlan(boss)">
-                    Plan
-                  </button>
-                }
-              </header>
-              <div class="cards">
-                @for (card of boss.cards; track card.title) {
-                  <article class="card">
-                    <header>
-                      <h3><img [src]="icon(card.icon)" alt="" />{{ card.title }}</h3>
-                      @if (card.export; as item) {
-                        <button
-                          class="btn btn-ghost btn--sm"
-                          type="button"
-                          (click)="copy(card.title, item)"
-                        >
-                          {{ copied() === card.title ? 'Copied' : item.label }}
-                        </button>
-                      }
-                    </header>
-                    <ul>
-                      @for (action of card.actions; track $index) {
-                        <li>
-                          @if (asCharacter(action.caster); as character) {
-                            <rc-character-tile [character]="character" />
-                          } @else {
-                            <span class="text">{{ asText(action.caster) }}</span>
-                          }
-                          @if (asCharacter(action.target); as character) {
-                            <rc-character-tile [character]="character" />
-                          } @else {
-                            <span class="text">
-                              @if (action.icon) {
-                                <img [src]="icon(action.icon)" alt="" />
-                              }
-                              {{ asText(action.target) }}
-                            </span>
-                          }
-                        </li>
-                      } @empty {
-                        <li class="none">Nobody available</li>
-                      }
-                    </ul>
-                  </article>
-                } @empty {
-                  <p class="rc-muted">No assignments found</p>
-                }
-              </div>
-            </section>
-          }
-        </div>
-      }
+      </div>
     }
   }
 </div>
