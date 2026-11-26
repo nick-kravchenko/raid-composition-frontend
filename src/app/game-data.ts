@@ -134,12 +134,6 @@ export function findClass(classId: string): ClassOption | undefined {
   return WOW_CLASSES.find((option) => option.id === classId.toLowerCase());
 }
 
-/** Forever characters have a last name; Anniversary names are a single word. */
-export function nameParts(character: { name: string }): [string, string] {
-  const [first, ...rest] = character.name.split(' ');
-  return [first, rest.join(' ')];
-}
-
 export function specIcon(classId: string, spec: string, role: CharacterRole): string {
   const option = findClass(classId);
   const match =

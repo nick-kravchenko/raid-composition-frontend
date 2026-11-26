@@ -469,8 +469,6 @@ describe('GuildCharactersComponent roster view', () => {
     const el: HTMLElement = fixture.nativeElement;
     const component = fixture.componentInstance;
 
-    expect(component.nameParts({ ...forever, name: 'Krava Druid' })).toEqual(['Krava', 'Druid']);
-    expect(component.nameParts({ ...forever, name: 'Kravá' })).toEqual(['Kravá', '']);
     expect(component.gameVersion()).toBe('forever');
     expect(el.querySelector('[role=tab]')).toBeNull();
     expect(el.querySelectorAll('.tile')).toHaveLength(2);

@@ -69,7 +69,6 @@ export interface Crumb {
     li + li::before {
       content: '/';
       padding-left: 4px;
-      opacity: 0.5;
     }
     svg {
       position: absolute;

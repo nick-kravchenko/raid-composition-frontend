@@ -21,7 +21,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
 
-import { CHARACTER_ROLES, findClass, nameParts, specIcon } from '../game-data';
+import { CHARACTER_ROLES, findClass, specIcon } from '../game-data';
 import { Character, CharacterRole, GameVersion, GuildMember } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { CharacterFormComponent } from './character-form.component';
@@ -324,8 +324,6 @@ export class GuildCharactersComponent implements OnInit {
   classColor(className: string): string {
     return `var(--class-${className.toLowerCase()}, var(--text-primary))`;
   }
-
-  readonly nameParts = nameParts;
 
   classIcon(className: string): string {
     return findClass(className)?.icon ?? 'unknown-class.svg';

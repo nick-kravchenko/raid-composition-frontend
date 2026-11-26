@@ -142,13 +142,19 @@
   min-width: 0;
 }
 
+/* As in the wow-raid-composition tile: the dot sits on the name's line. */
 .tile-name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   font-weight: var(--fw-bold);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  line-height: 2em;
+  text-shadow:
+    -1px -1px 0 #0005,
+    1px -1px 0 #0005,
+    -1px 1px 0 #0005,
+    1px 1px 0 #0005;
 }
 
 .tile-ellipsis {
@@ -168,8 +174,6 @@
 
 .tile-rank {
   flex: none;
-  /* Sits between icon and name, centred on the tile; tighter than the row gap. */
-  margin-right: -4px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -181,10 +185,6 @@
   &--override {
     box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
   }
-}
-
-.tile-lastname {
-  opacity: 0.85;
 }
 
 .tile-side {

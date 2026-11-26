@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { nameParts, specIcon } from '../game-data';
+import { specIcon } from '../game-data';
 import { Character } from '../guild.models';
 import { playerLabel } from './composition-editor';
 
@@ -8,19 +8,18 @@ import { playerLabel } from './composition-editor';
   selector: 'rc-character-tile',
   template: `
     @if (character(); as c) {
-      <img class="tile-icon" [src]="'assets/icons/' + icon()" alt="" draggable="false" />
-      <span class="tile-rank" [class.tile-rank--alt]="c.rank === 'alt'"></span>
-      <span class="tile-name" [style.color]="'var(--class-' + c.class + ')'" [title]="c.name">
-        <span>{{ name()[0] }}</span>
-        @if (name()[1]; as lastName) {
-          <span>{{ lastName }}</span>
-        }
+      <img class="icon" [src]="'assets/icons/' + icon()" alt="" draggable="false" />
+      <span class="name" [style.color]="'var(--class-' + c.class + ')'" [title]="c.name">
+        <span class="rank" [class.rank--alt]="c.rank === 'alt'"></span>
+        <span class="text">{{ c.name }}</span>
       </span>
       @if (player(); as label) {
-        <sup class="tile-player" data-html2canvas-ignore="true">{{ label }}</sup>
+        <sup class="player" data-html2canvas-ignore="true">{{ label }}</sup>
       }
     }
   `,
+  // Ported from the wow-raid-composition tile: the dot sits on the name's line, and the player
+  // slides into the tile on hover.
   styles: `
     :host {
       display: flex;
@@ -28,30 +27,40 @@ import { playerLabel } from './composition-editor';
       align-items: center;
       min-width: 0;
       height: 38px;
+      overflow: hidden;
       padding: 4px 12px 4px 4px;
       background: #45494f;
       border: 1px solid #383838;
-      border-radius: 4px;
+      border-radius: 2px;
       cursor: default;
       font-weight: bold;
+      line-height: 2em;
       user-select: none;
       white-space: nowrap;
     }
-    :host(:hover) {
-      z-index: 2;
-    }
-    :host(:hover) .tile-player {
+    :host(:hover) .player {
+      transform: translate(-50%, 0);
       opacity: 1;
       visibility: visible;
     }
-    .tile-icon {
+    .icon {
       flex: none;
-      width: 28px;
-      height: 28px;
+      width: 2em;
+      height: 2em;
       margin-right: 4px;
       border: 1px solid #000;
     }
-    .tile-rank {
+    .name {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      text-shadow:
+        -1px -1px 0 #0005,
+        1px -1px 0 #0005,
+        -1px 1px 0 #0005,
+        1px 1px 0 #0005;
+    }
+    .rank {
       flex: none;
       width: 8px;
       height: 8px;
@@ -59,28 +68,14 @@ import { playerLabel } from './composition-editor';
       border-radius: 50%;
       background: #22a322;
     }
-    .tile-rank--alt {
+    .rank--alt {
       background: #f2e53a;
     }
-    .tile-name {
-      display: grid;
-      min-width: 0;
-      line-height: 1.15;
-      text-shadow:
-        -1px -1px 0 #0005,
-        1px -1px 0 #0005,
-        -1px 1px 0 #0005,
-        1px 1px 0 #0005;
-    }
-    .tile-name span {
+    .text {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .tile-name span + span {
-      font-weight: var(--fw-medium);
-      opacity: 0.85;
-    }
-    .tile-player {
+    .player {
       position: absolute;
       top: 0;
       left: 50%;
@@ -92,7 +87,9 @@ import { playerLabel } from './composition-editor';
       line-height: 1;
       opacity: 0;
       transform: translate(-50%, -100%);
-      transition: opacity 0.2s;
+      transition:
+        opacity 0.2s,
+        transform 0.2s;
       visibility: hidden;
     }
   `,
@@ -100,7 +97,6 @@ import { playerLabel } from './composition-editor';
 })
 export class CharacterTileComponent {
   readonly character = input<Character | null | undefined>(null);
-  readonly name = computed(() => nameParts(this.character() ?? { name: '' }));
   readonly icon = computed(() => {
     const c = this.character();
     return c ? specIcon(c.class, c.spec, c.role) : '';
