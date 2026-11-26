@@ -136,7 +136,8 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
+  /* Icon, dot and name 4px apart, as in the wow-raid-composition tile. */
+  gap: 4px;
   min-width: 0;
   color: inherit;
   text-decoration: none;
@@ -202,6 +203,7 @@
 .tile-side {
   display: grid;
   position: relative;
+  margin-left: 6px;
   justify-items: end;
   gap: 2px;
   max-width: 42%;
