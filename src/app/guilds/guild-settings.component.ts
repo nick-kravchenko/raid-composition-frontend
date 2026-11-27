@@ -23,6 +23,7 @@ import { GameVersion, GuildMember } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { FactionIconComponent } from '../shared/faction-icon.component';
 import { ImportStatusComponent } from '../shared/import-status.component';
+import { PageHeaderComponent } from '../shared/page-header.component';
 import { GuildContext } from './guild-context';
 import { RankMappingComponent } from './rank-mapping.component';
 
@@ -33,6 +34,7 @@ import { RankMappingComponent } from './rank-mapping.component';
     FactionIconComponent,
     ImportStatusComponent,
     NgTemplateOutlet,
+    PageHeaderComponent,
     RankMappingComponent,
     TitleCasePipe,
     UpperCasePipe,

@@ -1,20 +1,19 @@
 @if (guild(); as g) {
-  <header class="rc-panel settings-head">
-    <rc-faction-icon class="settings-crest" [faction]="g.faction" />
-    <div>
-      <h1 class="rc-title">{{ g.name }}</h1>
-      <p class="rc-muted">
-        {{ g.faction | titlecase }}
-        @for (version of gameVersions(); track version.value) {
-          · {{ version.label }}
-        }
-        · {{ realmLabel(g.realm) }} · {{ g.region | uppercase }}
-      </p>
-    </div>
+  <rc-page-header [heading]="g.name">
+    <rc-faction-icon icon class="settings-crest" [faction]="g.faction" />
+    <span badges class="rc-muted">
+      {{ g.faction | titlecase }}
+      @for (version of gameVersions(); track version.value) {
+        · {{ version.label }}
+      }
+      · {{ realmLabel(g.realm) }} · {{ g.region | uppercase }}
+    </span>
     @if (g.membership_role) {
-      <span class="rc-badge rc-badge--gold">Your role: {{ g.membership_role | titlecase }}</span>
+      <span actions class="rc-badge rc-badge--gold"
+        >Your role: {{ g.membership_role | titlecase }}</span
+      >
     }
-  </header>
+  </rc-page-header>
 
   @if (actionError()) {
     <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>

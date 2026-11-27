@@ -33,6 +33,8 @@ import {
 import { GuildService } from '../guild.service';
 import { GuildContext } from '../guilds/guild-context';
 import { shortUrl } from '../links';
+import { PageHeaderComponent } from '../shared/page-header.component';
+import { ConfirmOverlayComponent } from '../shared/confirm-overlay.component';
 import { IconComponent } from '../shared/icon.component';
 import { CharacterTileComponent } from './character-tile.component';
 import { RaidGroupsComponent } from './raid-groups.component';
@@ -72,7 +74,14 @@ const COPIED_MS = 2000;
 
 @Component({
   selector: 'rc-composition-editor',
-  imports: [RouterLink, CharacterTileComponent, IconComponent, RaidGroupsComponent],
+  imports: [
+    RouterLink,
+    CharacterTileComponent,
+    ConfirmOverlayComponent,
+    IconComponent,
+    PageHeaderComponent,
+    RaidGroupsComponent,
+  ],
   templateUrl: './composition-editor.component.html',
   styleUrl: './composition-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -15,13 +15,14 @@ import { firstValueFrom } from 'rxjs';
 import { CHARACTER_ROLES, findClass, specIcon } from '../game-data';
 import { Character, CharacterRole, GameVersion } from '../guild.models';
 import { GuildService } from '../guild.service';
+import { PageHeaderComponent } from '../shared/page-header.component';
 import { CharacterFormComponent } from './character-form.component';
 import { GuildContext } from './guild-context';
 
 /** A guild's roster by class; members, roster sync and ranks live on the settings page. */
 @Component({
   selector: 'rc-guild-characters',
-  imports: [RouterLink, TitleCasePipe, CharacterFormComponent],
+  imports: [RouterLink, TitleCasePipe, CharacterFormComponent, PageHeaderComponent],
   templateUrl: './guild-characters.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './guild-characters.component.scss',

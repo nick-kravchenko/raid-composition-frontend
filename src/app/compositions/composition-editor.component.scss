@@ -1,36 +1,20 @@
 $gold: #f7b801;
 $muted: #9d9d9d;
 
-.editor-assignments {
-  margin-left: auto;
-}
-.editor-crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  color: $muted;
-}
-.editor-message {
-  margin-bottom: 8px;
-  color: $muted;
-}
 .editor-message--error {
   color: #c41f3b;
 }
 .editor-muted {
   color: $muted;
 }
-.editor-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+.editor-page {
+  display: grid;
+  gap: 14px;
 }
 .editor-name {
   flex: 0 1 280px;
-  font-size: 14px;
+  min-width: 0;
+  font-size: var(--text-lg);
   font-weight: bold;
 }
 .editor-body {
@@ -92,28 +76,6 @@ $muted: #9d9d9d;
 .editor-raid {
   position: relative;
   overflow-x: auto;
-}
-.editor-modal {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1em;
-  background: rgba(40, 45, 51, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 0.5em;
-  backdrop-filter: blur(1em);
-  color: #fff;
-  font-size: 1.5em;
-  div {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1em;
-    font-size: 14px;
-  }
 }
 .editor-raid-header {
   display: flex;

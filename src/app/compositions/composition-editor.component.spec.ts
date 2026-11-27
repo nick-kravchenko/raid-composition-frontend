@@ -111,6 +111,24 @@ describe('CompositionEditorComponent', () => {
     expect(ids).toEqual(['b']);
   });
 
+  it('clears a raid only after the overlay confirms it', async () => {
+    await setup('admin');
+    const el: HTMLElement = fixture.nativeElement;
+    const overlays = () => [...el.querySelectorAll('rc-confirm-overlay')];
+    expect(overlays().some((o) => o.classList.contains('visible'))).toBe(false);
+
+    (el.querySelector('button[aria-label="Clear raid"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const open = overlays().find((o) => o.classList.contains('visible'))!;
+    expect(open.textContent).toContain('Are you sure you want to clear this raid?');
+    expect(component.raids()[0].slots.some((id) => id)).toBe(true);
+
+    (open.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.raids()[0].slots.some((id) => id)).toBe(false);
+    expect(overlays().some((o) => o.classList.contains('visible'))).toBe(false);
+  });
+
   it('offers only characters at the level cap of the composition game', async () => {
     await setup('admin');
     const base = component.characters()[0];

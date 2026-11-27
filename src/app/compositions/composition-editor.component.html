@@ -1,19 +1,22 @@
-<div class="editor rc-panel">
+<div class="editor-page">
   @if (unauthenticated()) {
-    <p class="editor-message">Please sign in to view this composition.</p>
+    <p class="rc-panel">Please sign in to view this composition.</p>
   } @else if (loadError()) {
-    <p class="editor-message editor-message--error">{{ loadError() }}</p>
-    <a class="btn btn-ghost" [routerLink]="['/guilds', guildCode(), 'compositions']">Compositions</a>
+    <div class="rc-panel rc-bar">
+      <p class="editor-message--error" role="alert">{{ loadError() }}</p>
+      <a class="btn btn-ghost" [routerLink]="['/guilds', guildCode(), 'compositions']"
+        >Compositions</a
+      >
+    </div>
   } @else if (composition() === null) {
-    <p class="editor-message">Loading&hellip;</p>
+    <p class="rc-panel">Loading&hellip;</p>
   } @else {
-    <header class="editor-header">
-      <nav class="editor-crumbs" aria-label="Breadcrumb">
-        <a class="rc-crumb" [routerLink]="['/guilds', guildCode(), 'compositions']">Compositions</a>
-        <span aria-hidden="true">/</span>
-      </nav>
+    <rc-page-header
+      [crumbs]="[{ label: 'Compositions', link: ['/guilds', guildCode(), 'compositions'] }]"
+    >
       @if (canEdit()) {
         <input
+          title
           class="editor-name"
           type="text"
           maxlength="100"
@@ -22,28 +25,41 @@
           (input)="onNameChange($any($event.target).value)"
         />
       } @else {
-        <h1 class="editor-name">{{ name() }}</h1>
+        <h1 title class="editor-name">{{ name() }}</h1>
       }
-      <span class="editor-muted">{{ versionLabel() }}</span>
+      <span badges class="editor-muted">{{ versionLabel() }}</span>
       @if (canEdit()) {
-        <span class="editor-muted" [class.editor-message--error]="saveStatus() === 'error' || saveStatus() === 'conflict'">
+        <span
+          badges
+          class="editor-muted"
+          [class.editor-message--error]="saveStatus() === 'error' || saveStatus() === 'conflict'"
+        >
           @switch (saveStatus()) {
-            @case ('saved') { Saved }
-            @case ('saving') { Saving&hellip; }
-            @case ('unsaved') { Unsaved changes }
-            @default { Not saved }
+            @case ('saved') {
+              Saved
+            }
+            @case ('saving') {
+              Saving&hellip;
+            }
+            @case ('unsaved') {
+              Unsaved changes
+            }
+            @default {
+              Not saved
+            }
           }
         </span>
       }
       <a
-        class="btn btn-cta editor-assignments"
+        actions
+        class="btn btn-cta"
         [routerLink]="['/guilds', guildCode(), 'assignments', composition()!.number]"
         >Assignments</a
       >
-    </header>
+    </rc-page-header>
 
     @if (saveError()) {
-      <p class="editor-message editor-message--error" role="alert">
+      <p class="rc-notice rc-notice--error rc-bar" role="alert">
         {{ saveError() }}
         @if (saveStatus() === 'conflict') {
           <button class="btn btn-primary btn--sm" type="button" (click)="load()">Reload</button>
@@ -51,7 +67,7 @@
       </p>
     }
 
-    <div class="editor-body" [class.editor-body--readonly]="!canEdit()">
+    <div class="rc-panel editor-body" [class.editor-body--readonly]="!canEdit()">
       @if (canEdit()) {
         <aside class="editor-sidebar">
           <label>
@@ -120,33 +136,47 @@
         <div #raidGroups class="editor-raids">
           @for (raid of raids(); track $index; let raidIndex = $index) {
             <article #raidEl class="editor-raid">
-              @if (confirmation()?.raid === raidIndex) {
-                <div class="editor-modal" data-html2canvas-ignore="true">
-                  <p>
-                    {{ confirmation()?.action === 'clear'
-                      ? 'Are you sure you want to clear this raid?'
-                      : 'Are you sure you want to remove this raid completely?' }}
-                  </p>
-                  <div>
-                    <button class="btn btn-ghost btn--lg" type="button" (click)="onConfirm()">
-                      {{ confirmation()?.action === 'clear' ? 'Yes, clear it' : 'Yes, remove it' }}
-                    </button>
-                    <button class="btn btn-ghost btn--lg" type="button" (click)="confirmation.set(null)">
-                      No, I changed my mind
-                    </button>
-                  </div>
-                </div>
+              @if (canEdit()) {
+                <rc-confirm-overlay
+                  question="Are you sure you want to clear this raid?"
+                  confirmLabel="Yes, clear it"
+                  [open]="confirmation()?.raid === raidIndex && confirmation()?.action === 'clear'"
+                  (confirmed)="onConfirm()"
+                  (cancelled)="confirmation.set(null)"
+                />
+                <rc-confirm-overlay
+                  question="Are you sure you want to remove this raid completely?"
+                  confirmLabel="Yes, remove it"
+                  [open]="confirmation()?.raid === raidIndex && confirmation()?.action === 'remove'"
+                  (confirmed)="onConfirm()"
+                  (cancelled)="confirmation.set(null)"
+                />
               }
 
               <header class="editor-raid-header">
                 <div class="editor-tools" data-html2canvas-ignore="true">
-                  <button type="button" title="MRT export" aria-label="MRT export" (click)="onCopyMrt(raid, raidIndex)">
+                  <button
+                    type="button"
+                    title="MRT export"
+                    aria-label="MRT export"
+                    (click)="onCopyMrt(raid, raidIndex)"
+                  >
                     <rc-icon [name]="copied() === 'mrt-' + raidIndex ? 'check' : 'export'" />
                   </button>
-                  <button type="button" title="Screenshot" aria-label="Screenshot" (click)="onCopyImage(raidEl, 'image-' + raidIndex)">
+                  <button
+                    type="button"
+                    title="Screenshot"
+                    aria-label="Screenshot"
+                    (click)="onCopyImage(raidEl, 'image-' + raidIndex)"
+                  >
                     <rc-icon [name]="copied() === 'image-' + raidIndex ? 'check' : 'camera'" />
                   </button>
-                  <button type="button" title="Discord pings" aria-label="Discord pings" (click)="onCopyPings(raid, raidIndex)">
+                  <button
+                    type="button"
+                    title="Discord pings"
+                    aria-label="Discord pings"
+                    (click)="onCopyPings(raid, raidIndex)"
+                  >
                     <rc-icon [name]="copied() === 'pings-' + raidIndex ? 'check' : 'discord'" />
                   </button>
                 </div>
@@ -181,21 +211,38 @@
                   }
                   @for (role of roles; track role.value) {
                     <span class="editor-count" [title]="role.label">
-                      <img [src]="'assets/icons/icon_' + role.value + '.png'" width="24" height="24" [alt]="role.label" />
+                      <img
+                        [src]="'assets/icons/icon_' + role.value + '.png'"
+                        width="24"
+                        height="24"
+                        [alt]="role.label"
+                      />
                       {{ roleCount(raid, role.value) }}
                     </span>
                   }
                   <span class="editor-ratio" title="Alts / mains">
-                    [<span class="editor-alt">{{ rankCount(raid, 'alt') }}</span>/<span class="editor-mains">{{ rankCount(raid, 'main') }}</span>]
+                    [<span class="editor-alt">{{ rankCount(raid, 'alt') }}</span
+                    >/<span class="editor-mains">{{ rankCount(raid, 'main') }}</span
+                    >]
                   </span>
                 </h3>
 
                 @if (canEdit()) {
                   <div class="editor-tools" data-html2canvas-ignore="true">
-                    <button type="button" title="Clear raid" aria-label="Clear raid" (click)="confirmation.set({ raid: raidIndex, action: 'clear' })">
+                    <button
+                      type="button"
+                      title="Clear raid"
+                      aria-label="Clear raid"
+                      (click)="confirmation.set({ raid: raidIndex, action: 'clear' })"
+                    >
                       <rc-icon name="recycle" />
                     </button>
-                    <button type="button" title="Remove raid" aria-label="Remove raid" (click)="confirmation.set({ raid: raidIndex, action: 'remove' })">
+                    <button
+                      type="button"
+                      title="Remove raid"
+                      aria-label="Remove raid"
+                      (click)="confirmation.set({ raid: raidIndex, action: 'remove' })"
+                    >
                       <rc-icon name="trash" />
                     </button>
                   </div>
@@ -208,10 +255,19 @@
                 [editable]="canEdit()"
                 [highlightId]="highlightId()"
                 (slotClick)="onSlotClick(raid.slots[$event])"
-                (slotDragStart)="onDragStart({ kind: 'slot', raid: raidIndex, slot: $event, id: raid.slots[$event]! })"
+                (slotDragStart)="
+                  onDragStart({
+                    kind: 'slot',
+                    raid: raidIndex,
+                    slot: $event,
+                    id: raid.slots[$event]!,
+                  })
+                "
                 (slotDrop)="onSlotDrop($event.event, raidIndex, $event.slot)"
                 (benchClick)="onBenchClick(raid.bench[$event])"
-                (benchDragStart)="onDragStart({ kind: 'bench', raid: raidIndex, id: raid.bench[$event] })"
+                (benchDragStart)="
+                  onDragStart({ kind: 'bench', raid: raidIndex, id: raid.bench[$event] })
+                "
                 (benchDrop)="onBenchDrop($event, raidIndex)"
                 (dragEnd)="onDragEnd()"
               />
@@ -221,7 +277,13 @@
 
         <div class="editor-actions" data-html2canvas-ignore="true">
           @if (canEdit()) {
-            <button class="editor-add" type="button" title="Add raid" aria-label="Add raid" (click)="onAddRaid()">
+            <button
+              class="editor-add"
+              type="button"
+              title="Add raid"
+              aria-label="Add raid"
+              (click)="onAddRaid()"
+            >
               <rc-icon name="plus" />
             </button>
           }

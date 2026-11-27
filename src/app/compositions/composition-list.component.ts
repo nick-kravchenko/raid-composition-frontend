@@ -12,42 +12,30 @@ import { firstValueFrom } from 'rxjs';
 import { RAID_SIZES } from '../game-data';
 import { Composition, GameVersion } from '../guild.models';
 import { GuildContext } from '../guilds/guild-context';
+import { ConfirmOverlayComponent } from '../shared/confirm-overlay.component';
+import { PageHeaderComponent } from '../shared/page-header.component';
 import { CompositionService } from './composition.service';
 
 @Component({
   selector: 'rc-composition-list',
-  imports: [RouterLink],
+  imports: [ConfirmOverlayComponent, PageHeaderComponent, RouterLink],
   template: `
-    <div class="compositions-page">
-      @if (loadError()) {
-        <p class="rc-notice rc-notice--error">{{ loadError() }}</p>
-      } @else if (loaded()) {
-        @if (versions().length > 1) {
-          <div class="rc-bar">
-            <div class="rc-tabs" role="tablist" aria-label="Game version">
-              @for (version of versions(); track version.value) {
-                <button
-                  type="button"
-                  role="tab"
-                  [attr.aria-selected]="gameVersion() === version.value"
-                  (click)="gameVersion.set(version.value)"
-                >
-                  {{ version.label }}
-                </button>
-              }
-            </div>
-          </div>
-        }
-
-        @if (actionError()) {
-          <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
-        }
-
-        @if (canEdit() && section === 'compositions') {
-          <form class="rc-panel compositions-create" (submit)="$event.preventDefault(); onCreate()">
+    <div class="compositions-page" [class.compositions-page--confirming]="deleting() !== null">
+      @if (canEdit() && section === 'compositions') {
+        <rc-confirm-overlay
+          [question]="'Are you sure you want to delete ' + deleteName() + '?'"
+          confirmLabel="Yes, delete it"
+          [open]="deleting() !== null"
+          (confirmed)="confirmDelete()"
+          (cancelled)="deleting.set(null)"
+        />
+      }
+      <rc-page-header [heading]="section === 'compositions' ? 'Compositions' : 'Assignments'">
+        @if (canEdit() && section === 'compositions' && loaded()) {
+          <form actions class="compositions-create" (submit)="$event.preventDefault(); onCreate()">
             <input
               type="text"
-              placeholder="Composition name"
+              placeholder="New composition name"
               maxlength="100"
               aria-label="Composition name"
               [value]="name()"
@@ -66,6 +54,27 @@ import { CompositionService } from './composition.service';
               Create
             </button>
           </form>
+        }
+        @if (versions().length > 1) {
+          <div actions class="rc-tabs" role="tablist" aria-label="Game version">
+            @for (version of versions(); track version.value) {
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="gameVersion() === version.value"
+                (click)="gameVersion.set(version.value)"
+              >
+                {{ version.label }}
+              </button>
+            }
+          </div>
+        }
+      </rc-page-header>
+      @if (loadError()) {
+        <p class="rc-notice rc-notice--error">{{ loadError() }}</p>
+      } @else if (loaded()) {
+        @if (actionError()) {
+          <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
         }
 
         @if (visible().length === 0) {
@@ -101,17 +110,26 @@ import { CompositionService } from './composition.service';
   `,
   styles: `
     .compositions-page {
+      position: relative;
+      transition: min-height 0.2s;
+    }
+    /* Room for the question when the list is short. */
+    .compositions-page--confirming {
+      min-height: 220px;
+    }
+    .compositions-page {
       display: grid;
       gap: 14px;
     }
     .compositions-create {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 130px auto;
-      gap: 10px;
+      grid-template-columns: minmax(0, 220px) 110px auto;
+      gap: 8px;
     }
     @media (max-width: 560px) {
       .compositions-create {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) 100px auto;
+        width: 100%;
       }
     }
     .compositions-list {
@@ -124,7 +142,7 @@ import { CompositionService } from './composition.service';
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 14px 16px;
+      padding: 10px 14px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 8px;
       background: var(--panel);
@@ -173,6 +191,8 @@ export class CompositionListComponent implements OnInit {
   readonly name = signal('');
   readonly raidSize = signal(25);
   readonly creating = signal(false);
+  readonly deleting = signal<Composition | null>(null);
+  readonly deleteName = signal('');
 
   readonly canEdit = this.context.isLeader;
   readonly visible = computed(() =>
@@ -218,8 +238,16 @@ export class CompositionListComponent implements OnInit {
     }
   }
 
-  async onDelete(composition: Composition): Promise<void> {
-    if (!window.confirm(`Delete "${composition.name}"?`)) return;
+  /** Asks before deleting; the question keeps the name while it fades out. */
+  onDelete(composition: Composition): void {
+    this.deleteName.set(composition.name);
+    this.deleting.set(composition);
+  }
+
+  async confirmDelete(): Promise<void> {
+    const composition = this.deleting();
+    this.deleting.set(null);
+    if (!composition) return;
     this.actionError.set(null);
     try {
       await firstValueFrom(this.compositionService.delete(this.guildId, composition.id));

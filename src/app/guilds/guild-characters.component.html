@@ -1,25 +1,25 @@
+<rc-page-header heading="Characters">
+  @if (gameVersions().length > 1) {
+    <div actions class="rc-tabs" role="tablist" aria-label="Game version">
+      @for (version of gameVersions(); track version.value) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="gameVersion() === version.value"
+          (click)="gameVersion.set(version.value); onCharacterFormCancelled()"
+        >
+          {{ version.label }} ({{ versionCount(version.value) }})
+        </button>
+      }
+    </div>
+  }
+</rc-page-header>
+
 @if (actionError()) {
   <p class="rc-notice rc-notice--error" role="alert">{{ actionError() }}</p>
 }
 
-<!-- The header names this page; only a guild with both games needs a switcher. -->
 <section class="rc-panel roster" aria-label="Characters">
-  @if (gameVersions().length > 1) {
-    <div class="rc-bar">
-      <div class="rc-tabs" role="tablist" aria-label="Game version">
-        @for (version of gameVersions(); track version.value) {
-          <button
-            type="button"
-            role="tab"
-            [attr.aria-selected]="gameVersion() === version.value"
-            (click)="gameVersion.set(version.value); onCharacterFormCancelled()"
-          >
-            {{ version.label }} ({{ versionCount(version.value) }})
-          </button>
-        }
-      </div>
-    </div>
-  }
   @if (versionCount(gameVersion()) > 0) {
     <div class="rc-bar roster-tools">
       <div class="role-chips" role="group" aria-label="Filter by role">
