@@ -1,5 +1,7 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+
+import { NewBuildWatcher } from './stale-build';
 
 @Component({
   selector: 'rc-root',
@@ -8,4 +10,8 @@ import { RouterOutlet } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.scss',
 })
-export class App {}
+export class App {
+  constructor() {
+    inject(NewBuildWatcher).start();
+  }
+}

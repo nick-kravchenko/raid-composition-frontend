@@ -1,4 +1,4 @@
-import { isStaleChunkError, reloadForStaleChunk } from './stale-build';
+import { buildOf, isStaleChunkError, reloadForStaleChunk } from './stale-build';
 
 describe('stale build recovery', () => {
   it('recognises chunk load failures in each browser', () => {
@@ -25,5 +25,12 @@ describe('stale build recovery', () => {
     expect(reloadForStaleChunk('/guilds/g/compositions', storage, load, 20_000)).toBe(true);
     expect(reloadForStaleChunk('/guilds/g/characters', storage, load, 20_500)).toBe(true);
     expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('reads the build from the entry script a page loads', () => {
+    expect(buildOf('<script src="main-QDFKSYZF.js" type="module"></script>')).toBe(
+      'main-QDFKSYZF.js',
+    );
+    expect(buildOf('<script src="main.js" type="module"></script>')).toBeNull();
   });
 });
