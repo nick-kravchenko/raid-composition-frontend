@@ -96,48 +96,40 @@
               </dl>
             </div>
 
-            @for (raid of logs.raids; track raid.key) {
-              <table class="logs-table">
-                <caption>
-                  <span>{{ raid.name }}</span>
-                  <span [class]="parseColor(raid.best_performance_average)">
-                    {{ (raid.best_performance_average | number: '1.1-1') ?? '' }}
-                  </span>
-                </caption>
-                @if (raid.bosses.length === 0) {
-                  <tbody>
+            <table class="logs-table">
+              <thead>
+                <tr>
+                  <th scope="col">Raid</th>
+                  <th scope="col">Best</th>
+                  <th scope="col">{{ amountLabel(logs) }}</th>
+                  <th scope="col">Median</th>
+                  <th scope="col">Kills</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (raid of logs.raids; track raid.key) {
+                  @if (!raid.ranked) {
                     <tr>
-                      <td class="logs-empty" colspan="5">No kills logged.</td>
+                      <th scope="row">{{ raid.name }}</th>
+                      <td class="logs-empty" colspan="4">Not ranked on Warcraft Logs yet</td>
                     </tr>
-                  </tbody>
-                } @else {
-                  <thead>
+                  }
+                  @for (row of raid.rows; track row.kind) {
                     <tr>
-                      <th scope="col">Boss</th>
-                      <th scope="col">Best</th>
-                      <th scope="col">{{ amountLabel(logs) }}</th>
-                      <th scope="col">Median</th>
-                      <th scope="col">Kills</th>
+                      <th scope="row">{{ rowLabel(raid, row) }}</th>
+                      <td [class]="parseColor(row.rank_percent)">
+                        {{ (row.rank_percent | number: '1.1-1') ?? '–' }}
+                      </td>
+                      <td>{{ (row.best_amount | number: '1.1-1') ?? '–' }}</td>
+                      <td [class]="parseColor(row.median_percent)">
+                        {{ (row.median_percent | number: '1.1-1') ?? '–' }}
+                      </td>
+                      <td>{{ row.total_kills }}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    @for (boss of raid.bosses; track boss.id) {
-                      <tr>
-                        <th scope="row">{{ boss.name }}</th>
-                        <td [class]="parseColor(boss.rank_percent)">
-                          {{ (boss.rank_percent | number: '1.1-1') ?? '–' }}
-                        </td>
-                        <td>{{ (boss.best_amount | number: '1.1-1') ?? '–' }}</td>
-                        <td [class]="parseColor(boss.median_percent)">
-                          {{ (boss.median_percent | number: '1.1-1') ?? '–' }}
-                        </td>
-                        <td>{{ boss.total_kills }}</td>
-                      </tr>
-                    }
-                  </tbody>
+                  }
                 }
-              </table>
-            }
+              </tbody>
+            </table>
           } @else if (refreshingLogs()) {
             <p class="logs-message">Loading raid logs&hellip;</p>
           } @else if (!logsNeedGuildLink() && !logsError()) {

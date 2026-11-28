@@ -100,17 +100,6 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 
-  caption {
-    padding: 6px 8px;
-    border-bottom: 1px solid #2a2d31;
-    color: var(--text-primary);
-    font-weight: var(--fw-bold);
-    text-align: left;
-
-    span + span {
-      float: right;
-    }
-  }
   th,
   td {
     padding: 4px 8px;
@@ -159,27 +148,30 @@
   text-align: right;
 }
 
-.parse-none {
-  color: #b9bdc3;
-}
-.parse-gray {
-  color: #9d9d9d;
-}
-.parse-green {
-  color: #1eff00;
-}
-.parse-blue {
-  color: #3d9bff;
-}
-.parse-purple {
-  color: #c06cff;
-}
-.parse-orange {
-  color: #ff8000;
-}
-.parse-pink {
-  color: #e268a8;
-}
-.parse-gold {
-  color: #e5cc80;
+/* Inside the panel, so they beat the table's plain number colour. */
+.logs {
+  .parse-none {
+    color: #b9bdc3;
+  }
+  .parse-gray {
+    color: #9d9d9d;
+  }
+  .parse-green {
+    color: #1eff00;
+  }
+  .parse-blue {
+    color: #3d9bff;
+  }
+  .parse-purple {
+    color: #c06cff;
+  }
+  .parse-orange {
+    color: #ff8000;
+  }
+  .parse-pink {
+    color: #e268a8;
+  }
+  .parse-gold {
+    color: #e5cc80;
+  }
 }

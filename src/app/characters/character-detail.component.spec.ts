@@ -74,36 +74,31 @@ const character = (overrides: Partial<CharacterDetail> = {}): CharacterDetail =>
   warcraftlogs: {
     warcraftlogs_character_id: 99,
     rankings: {
+      version: 2,
       metric: 'dps',
       raids: [
         {
           key: 'bt',
           name: 'Black Temple',
-          zone_id: 1060,
-          best_performance_average: 96.2,
-          median_performance_average: 87,
-          total_kills: 11,
-          bosses: [
+          ranked: true,
+          rows: [
             {
-              id: 50601,
-              name: "High Warlord Naj'entus",
-              rank_percent: 96.24,
-              median_percent: 87.04,
-              best_amount: 2519.1,
+              kind: 'bosses',
+              rank_percent: 94.2,
+              best_amount: 2012.8,
+              median_percent: 66.3,
               total_kills: 11,
-              fastest_kill_ms: 99528,
+            },
+            {
+              kind: 'bosses_trash',
+              rank_percent: 89.9,
+              best_amount: 1078,
+              median_percent: 78.4,
+              total_kills: 11,
             },
           ],
         },
-        {
-          key: 'hyjal',
-          name: 'Mount Hyjal',
-          zone_id: 1060,
-          best_performance_average: null,
-          median_performance_average: null,
-          total_kills: 0,
-          bosses: [],
-        },
+        { key: 'barrow', name: 'Barrow Deeps', ranked: false, rows: [] },
       ],
     },
     best_performance_average: 96.2,
@@ -183,15 +178,20 @@ describe('CharacterDetailComponent', () => {
     expect(el.textContent).toContain('Item level 141');
   });
 
-  it('shows the raid logs per raid and boss', async () => {
+  it('shows each raid on bosses and with trash, coloured like Warcraft Logs', async () => {
     const el = await open(character());
 
     expect(el.querySelector('.logs-best-value')!.textContent!.trim()).toBe('96.2');
-    const captions = [...el.querySelectorAll('caption')].map((c) => c.textContent!.trim());
-    expect(captions[0]).toContain('Black Temple');
-    expect(captions[1]).toContain('Mount Hyjal');
-    expect(el.textContent).toContain("High Warlord Naj'entus");
-    expect(el.textContent).toContain('No kills logged.');
+    const rows = [...el.querySelectorAll('.logs-table tbody tr')].map((tr) =>
+      [...tr.children].map((cell) => cell.textContent!.trim()),
+    );
+    expect(rows).toEqual([
+      ['Black Temple bosses', '94.2', '2,012.8', '66.3', '11'],
+      ['Black Temple bosses + trash', '89.9', '1,078.0', '78.4', '11'],
+      ['Barrow Deeps', 'Not ranked on Warcraft Logs yet'],
+    ]);
+    const best = el.querySelector('.logs-table tbody tr td')!;
+    expect(best.className).toContain('parse-purple');
     // Fresh data is not fetched again.
     expect(service.refreshBattleNet).not.toHaveBeenCalled();
     expect(service.refreshWarcraftLogs).not.toHaveBeenCalled();

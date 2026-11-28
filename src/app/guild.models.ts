@@ -164,27 +164,25 @@ export interface CharacterBattleNetSnapshot {
   fetched_at: string | null;
 }
 
-export interface BossRanking {
-  id: number;
-  name: string;
+/** A full run of a raid: on bosses, on bosses and trash, or by healing. */
+export interface RaidRankRow {
+  kind: 'bosses' | 'bosses_trash' | 'healing';
   rank_percent: number | null;
-  median_percent: number | null;
   best_amount: number | null;
+  median_percent: number | null;
   total_kills: number;
-  fastest_kill_ms: number | null;
 }
 
 export interface RaidRanking {
   key: string;
   name: string;
-  zone_id: number;
-  best_performance_average: number | null;
-  median_performance_average: number | null;
-  total_kills: number;
-  bosses: BossRanking[];
+  /** False while Warcraft Logs has no ranked encounter for the raid. */
+  ranked: boolean;
+  rows: RaidRankRow[];
 }
 
 export interface RaidRankings {
+  version: 2;
   metric: 'dps' | 'hps';
   raids: RaidRanking[];
 }

@@ -26,7 +26,7 @@ import {
 import { CharacterService } from '../character.service';
 import { PageTitle } from '../page-title';
 import { specIcon } from '../game-data';
-import { CharacterDetail, RaidRankings } from '../guild.models';
+import { CharacterDetail, RaidRankRow, RaidRanking, RaidRankings } from '../guild.models';
 import { Crumb, PageHeaderComponent } from '../shared/page-header.component';
 import { PaperdollComponent, PaperdollItem } from '../shared/paperdoll.component';
 
@@ -123,12 +123,10 @@ export class CharacterDetailComponent implements OnInit {
       .join(' · ');
   });
 
-  /** Rankings in the current shape; older snapshots predate it and show nothing until refreshed. */
+  /** Rankings in the current shape; older snapshots show nothing until refreshed. */
   readonly rankings = computed<RaidRankings | null>(() => {
-    const rankings = this.character()?.warcraftlogs?.rankings;
-    return rankings && Array.isArray((rankings as RaidRankings).raids)
-      ? (rankings as RaidRankings)
-      : null;
+    const rankings = this.character()?.warcraftlogs?.rankings as RaidRankings | null | undefined;
+    return rankings?.version === 2 ? rankings : null;
   });
 
   readonly crumbs = computed<Crumb[]>(() => {
@@ -203,9 +201,15 @@ export class CharacterDetailComponent implements OnInit {
     return `var(--class-${character.class.toLowerCase()}, var(--text-primary))`;
   }
 
-  /** "1,234.5" for an amount, with the metric it measures. */
+  /** The column the amounts go in. */
   amountLabel(rankings: RaidRankings): string {
     return rankings.metric === 'hps' ? 'HPS' : 'DPS';
+  }
+
+  /** "Black Temple bosses + trash", as the old sheet named its rows. */
+  rowLabel(raid: RaidRanking, row: RaidRankRow): string {
+    const kind = { bosses: 'bosses', bosses_trash: 'bosses + trash', healing: 'healing' }[row.kind];
+    return `${raid.name} ${kind}`;
   }
 
   private async refreshGear(): Promise<void> {
