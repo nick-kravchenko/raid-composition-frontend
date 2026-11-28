@@ -1,16 +1,20 @@
 <div class="bis-page">
   <rc-page-header heading="Best in slot">
     <span badges class="rc-muted">{{ phase() }}</span>
-    <nav actions class="rc-tabs" aria-label="Game">
-      @for (option of games; track option.path) {
-        <a
-          [routerLink]="['/bis', option.path]"
-          [attr.aria-current]="game() === option.game ? 'page' : null"
-          [attr.aria-selected]="game() === option.game"
-          >{{ option.label }}</a
-        >
-      }
-    </nav>
+    @if (games().length > 1) {
+      <nav actions class="rc-tabs" aria-label="Game">
+        @for (option of games(); track option.path) {
+          <a
+            [routerLink]="[]"
+            [queryParams]="{ game: option.path }"
+            [attr.aria-current]="game() === option.game ? 'page' : null"
+            >{{ option.label }}</a
+          >
+        }
+      </nav>
+    } @else {
+      <span badges class="rc-badge rc-badge--gold">{{ games()[0].label }}</span>
+    }
   </rc-page-header>
 
   @if (specs().length === 0) {
@@ -23,7 +27,8 @@
             <li>
               <a
                 class="spec"
-                [routerLink]="['/bis', gamePath(), option.id]"
+                [routerLink]="['/bis', option.id]"
+                queryParamsHandling="preserve"
                 [attr.aria-current]="spec()?.id === option.id ? 'page' : null"
                 [title]="option.label + ' ' + (group.classId | titlecase)"
                 [style.--spec-color]="classColor(group.classId)"
@@ -54,7 +59,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (row of rows(); track row.slot) {
+                @for (row of rows(); track itemHref(row.item.id) + row.slot) {
                   <tr>
                     <th scope="row">{{ row.label }}</th>
                     <td>

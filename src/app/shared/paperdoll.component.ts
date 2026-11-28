@@ -72,20 +72,23 @@ interface SlotView {
     <ng-template #slotTpl let-view>
       <li class="slot-row">
         @if (view.item && view.href) {
-          <a
-            class="slot quality-{{ view.item.quality ?? 'none' }}"
-            [href]="view.href"
-            target="_blank"
-            rel="noopener"
-            data-wh-icon-size="large"
-            [attr.aria-label]="view.label + ': ' + (view.item.name ?? 'item ' + view.item.id)"
-          ></a>
+          <!-- Wowhead draws an icon into a link once; a new item needs a new link, not a new href. -->
+          @for (href of [view.href]; track href) {
+            <a
+              class="slot quality-{{ view.item.quality ?? 'none' }}"
+              [href]="href"
+              target="_blank"
+              rel="noopener"
+              data-wh-icon-size="large"
+              [attr.aria-label]="view.label + ': ' + (view.item.name ?? 'item ' + view.item.id)"
+            ></a>
+          }
           @if (view.item.badge) {
             <span class="badge" aria-hidden="true">{{ view.item.badge }}</span>
           }
           @if (view.item.alts?.length) {
             <span class="alts">
-              @for (alt of view.item.alts; track alt.id) {
+              @for (alt of view.item.alts; track itemHref(alt.id)) {
                 <a
                   class="alt"
                   [href]="itemHref(alt.id)"

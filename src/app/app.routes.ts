@@ -115,14 +115,18 @@ export const routes: Routes = [
           },
         ],
       },
-      { path: 'bis', pathMatch: 'full', redirectTo: 'bis/tbc' },
       {
-        path: 'bis/:game',
+        path: 'bis',
         title: 'Best in slot',
         loadComponent: () => import('./bis/bis.component').then((m) => m.BisComponent),
       },
+      // The game used to be part of the address; the picked guild decides it now.
+      { path: 'bis/tbc', redirectTo: 'bis' },
+      { path: 'bis/forever', redirectTo: 'bis' },
+      { path: 'bis/tbc/:spec', redirectTo: 'bis/:spec' },
+      { path: 'bis/forever/:spec', redirectTo: 'bis/:spec' },
       {
-        path: 'bis/:game/:spec',
+        path: 'bis/:spec',
         title: 'Best in slot',
         loadComponent: () => import('./bis/bis.component').then((m) => m.BisComponent),
       },

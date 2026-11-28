@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { of, switchMap } from 'rxjs';
 
 import { GameVersion } from '../guild.models';
+import { GuildSelectionService } from '../guilds/guild-selection.service';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { PageTitle } from '../page-title';
 import { PaperdollComponent, PaperdollItem } from '../shared/paperdoll.component';
@@ -41,14 +42,25 @@ export class BisComponent {
   private readonly bisService = inject(BisService);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  private readonly params = toSignal(inject(ActivatedRoute).paramMap);
-  readonly gamePath = computed(() => this.params()?.get('game') ?? 'tbc');
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap);
+  private readonly query = toSignal(this.route.queryParamMap);
+  private readonly selection = inject(GuildSelectionService);
   readonly specId = computed(() => this.params()?.get('spec') ?? undefined);
 
-  readonly games = BIS_GAMES;
-  readonly game = computed(
-    () => BIS_GAMES.find((g) => g.path === this.gamePath())?.game ?? 'classicann',
-  );
+  /**
+   * The games the picked guild plays decide the lists; without a guild, every game is offered.
+   * Only a guild playing both games gets a choice, kept in `?game=`.
+   */
+  readonly games = computed(() => {
+    const played = this.selection.current()?.game_versions ?? [];
+    const games = BIS_GAMES.filter((g) => played.includes(g.game));
+    return games.length > 0 ? games : BIS_GAMES;
+  });
+  readonly game = computed<GameVersion>(() => {
+    const asked = this.query()?.get('game');
+    return (this.games().find((g) => g.path === asked) ?? this.games()[0]).game;
+  });
   readonly phase = computed(() => BIS_PHASE[this.game()]);
   readonly specs = computed(() => BIS_SPECS[this.game()]);
   /** Specs grouped by class, in the order the lists name them. */
@@ -65,7 +77,7 @@ export class BisComponent {
   private readonly _title = inject(PageTitle).showDetail(
     computed(() => {
       const spec = this.spec();
-      const game = this.games.find((g) => g.game === this.game())?.label;
+      const game = BIS_GAMES.find((g) => g.game === this.game())?.label;
       if (!spec) return game;
       const name = spec.spec ? `${spec.label} ${titleCase(spec.classId)}` : spec.label;
       return `${name} (${game})`;
