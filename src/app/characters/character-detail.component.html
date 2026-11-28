@@ -60,14 +60,9 @@
               {{ char.battlenet?.race_name ?? '' }}
               {{ char.battlenet?.class_name ?? (char.class | titlecase) }}
             </p>
-            <p class="rc-muted">
-              @if (char.battlenet?.equipped_item_level; as ilvl) {
-                Item level {{ ilvl }}
-              }
-              @if (bisSpec() && bisList().length > 0) {
-                · {{ bisCount() }} BiS
-              }
-            </p>
+            @if (gearSummary(); as summary) {
+              <p class="rc-muted">{{ summary }}</p>
+            }
           </div>
         </div>
 

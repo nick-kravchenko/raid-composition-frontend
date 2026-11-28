@@ -112,6 +112,17 @@ export class CharacterDetailComponent implements OnInit {
     () => Object.values(this.gear()).filter((item) => item?.badge).length,
   );
 
+  /** "Item level 141 · 7 BiS", leaving out what is unknown. */
+  readonly gearSummary = computed(() => {
+    const ilvl = this.character()?.battlenet?.equipped_item_level;
+    return [
+      ilvl ? `Item level ${ilvl}` : null,
+      this.bisSpec() && this.bisList().length > 0 ? `${this.bisCount()} BiS` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  });
+
   /** Rankings in the current shape; older snapshots predate it and show nothing until refreshed. */
   readonly rankings = computed<RaidRankings | null>(() => {
     const rankings = this.character()?.warcraftlogs?.rankings;
