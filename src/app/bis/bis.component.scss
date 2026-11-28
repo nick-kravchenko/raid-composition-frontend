@@ -1,0 +1,119 @@
+.bis-page {
+  display: grid;
+  gap: 14px;
+}
+
+/* Game links styled as the shared tabs. */
+.rc-tabs a {
+  padding: 6px 12px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--text-primary);
+  }
+  &[aria-current='page'] {
+    background: var(--bg-elevated);
+    color: var(--accent);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+}
+
+.specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 10px 12px;
+}
+
+.spec-group {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+}
+
+.spec {
+  display: block;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  opacity: 0.6;
+  transition: opacity 150ms ease;
+
+  img {
+    display: block;
+    border-radius: 4px;
+  }
+  &:hover {
+    opacity: 1;
+  }
+  &[aria-current='page'] {
+    border-color: var(--spec-color);
+    opacity: 1;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+}
+
+.sheet {
+  padding: 14px;
+}
+
+.picks {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: #0b0c0e;
+}
+
+.picks-title {
+  font-size: var(--text-lg);
+}
+
+.picks-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+
+  th,
+  td {
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  thead th {
+    color: #b9bdc3;
+    font-size: var(--text-xs);
+    font-weight: var(--fw-semibold);
+  }
+  tbody th {
+    color: #b9bdc3;
+    font-weight: var(--fw-medium);
+    white-space: nowrap;
+  }
+  tbody tr:nth-child(odd) {
+    background: #141619;
+  }
+}
+
+.pick {
+  color: #c06cff;
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.source {
+  color: #d5d8dc;
+}

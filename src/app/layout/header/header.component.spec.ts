@@ -62,6 +62,7 @@ describe('HeaderComponent', () => {
       ['Characters', '/guilds/x7kp2q/characters'],
       ['Compositions', '/guilds/x7kp2q/compositions'],
       ['Assignments', '/guilds/x7kp2q/assignments'],
+      ['BiS', '/bis'],
     ]);
     selectedCode.set(null);
   });

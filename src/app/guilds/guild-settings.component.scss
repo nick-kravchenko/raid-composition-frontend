@@ -79,3 +79,13 @@
   gap: 6px;
   margin-top: 8px;
 }
+
+.wcl-form {
+  display: flex;
+  gap: 8px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}

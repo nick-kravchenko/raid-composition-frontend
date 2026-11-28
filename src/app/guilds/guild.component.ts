@@ -1,4 +1,5 @@
 import {
+  computed,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -15,6 +16,7 @@ import { AuthService } from '../auth/auth.service';
 import { GuildService } from '../guild.service';
 import { shortUrl } from '../links';
 import { GuildContext } from './guild-context';
+import { PageTitle } from '../page-title';
 import { GuildSelectionService } from './guild-selection.service';
 
 /** Loads the guild an address names for the guild's pages, which are its child routes. */
@@ -72,6 +74,7 @@ export class GuildComponent {
   private seenUser: string | null | undefined;
 
   constructor() {
+    inject(PageTitle).showGuild(computed(() => this.context.guild()?.name));
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => this.generation++);
     inject(ActivatedRoute)

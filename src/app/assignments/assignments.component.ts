@@ -22,6 +22,7 @@ import { Character, Composition, CompositionRaid, Guild } from '../guild.models'
 import { GuildService } from '../guild.service';
 import { GuildContext } from '../guilds/guild-context';
 import { shortUrl } from '../links';
+import { PageTitle } from '../page-title';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { Boss, ICONS, IconName, RaidRoster, TextExport, Who } from './assignment.models';
 import { PANES } from './panes';
@@ -52,6 +53,7 @@ export class AssignmentsComponent implements OnInit {
 
   readonly guild = signal<Guild | null>(null);
   readonly composition = signal<Composition | null>(null);
+  private readonly _title = inject(PageTitle).showDetail(computed(() => this.composition()?.name));
   private readonly roster = signal<ReadonlyMap<string, Character>>(new Map());
   readonly unauthenticated = signal(false);
   readonly loadError = signal<string | null>(null);

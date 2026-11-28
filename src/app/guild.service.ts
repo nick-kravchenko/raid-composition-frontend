@@ -127,4 +127,15 @@ export class GuildService {
       )
       .pipe(map((res) => res.member));
   }
+
+  /** Sets the guild's Warcraft Logs link; an empty link clears it. */
+  setWarcraftLogsLink(guildId: string, url: string): Observable<Guild> {
+    return this.http
+      .patch<GuildResponse>(
+        `${this.apiBase}/guilds/${guildId}`,
+        { warcraftlogs_url: url },
+        { withCredentials: true },
+      )
+      .pipe(map((res) => res.guild));
+  }
 }

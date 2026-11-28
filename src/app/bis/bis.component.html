@@ -1,0 +1,79 @@
+<div class="bis-page">
+  <rc-page-header heading="Best in slot">
+    <span badges class="rc-muted">{{ phase() }}</span>
+    <nav actions class="rc-tabs" aria-label="Game">
+      @for (option of games; track option.path) {
+        <a
+          [routerLink]="['/bis', option.path]"
+          [attr.aria-current]="game() === option.game ? 'page' : null"
+          [attr.aria-selected]="game() === option.game"
+          >{{ option.label }}</a
+        >
+      }
+    </nav>
+  </rc-page-header>
+
+  @if (specs().length === 0) {
+    <p class="rc-panel">Best-in-slot lists for this game are on their way.</p>
+  } @else {
+    <nav class="rc-panel specs" aria-label="Spec">
+      @for (group of classes(); track group.classId) {
+        <ul class="spec-group" [attr.aria-label]="group.classId | titlecase">
+          @for (option of group.specs; track option.id) {
+            <li>
+              <a
+                class="spec"
+                [routerLink]="['/bis', gamePath(), option.id]"
+                [attr.aria-current]="spec()?.id === option.id ? 'page' : null"
+                [title]="option.label + ' ' + (group.classId | titlecase)"
+                [style.--spec-color]="classColor(group.classId)"
+              >
+                <img [src]="'assets/icons/' + option.icon" width="32" height="32" alt="" />
+                <span class="rc-sr">{{ option.label }} {{ group.classId | titlecase }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </nav>
+
+    @if (spec(); as current) {
+      <section class="rc-panel sheet" [attr.aria-label]="current.label + ' best in slot'">
+        <rc-paperdoll [items]="items()" [game]="game()">
+          <div class="picks">
+            <h2 class="picks-title" [style.color]="classColor(current.classId)">
+              {{ current.label }}
+              {{ current.spec ? (current.classId | titlecase) : '' }}
+            </h2>
+            <table class="picks-table">
+              <thead>
+                <tr>
+                  <th scope="col">Slot</th>
+                  <th scope="col">Item</th>
+                  <th scope="col">Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.slot) {
+                  <tr>
+                    <th scope="row">{{ row.label }}</th>
+                    <td>
+                      <a
+                        class="pick"
+                        [href]="itemHref(row.item.id)"
+                        target="_blank"
+                        rel="noopener"
+                        >{{ row.item.name }}</a
+                      >
+                    </td>
+                    <td class="source">{{ row.item.source }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </rc-paperdoll>
+      </section>
+    }
+  }
+</div>

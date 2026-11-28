@@ -7,6 +7,7 @@ import {
   OnInit,
   PLATFORM_ID,
   computed,
+  linkedSignal,
   inject,
   signal,
 } from '@angular/core';
@@ -58,6 +59,14 @@ export class GuildSettingsComponent implements OnInit {
   readonly members = signal<GuildMember[]>([]);
   readonly promotingUserId = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
+  readonly playsForever = computed(() => this.gameVersions().some((v) => v.value === 'forever'));
+  readonly savedWarcraftLogsUrl = computed(() => {
+    const id = this.guild()?.warcraftlogs_guild_id;
+    return id ? `https://forever.warcraftlogs.com/guild/id/${id}` : '';
+  });
+  readonly warcraftLogsLink = linkedSignal(() => this.savedWarcraftLogsUrl());
+  readonly savingLink = signal(false);
+  readonly linkError = signal<string | null>(null);
   readonly applicants = computed(() => this.members().filter((m) => m.role === 'applicant'));
   /** Admins handle applicants in their own list. */
   readonly listedMembers = computed(() =>
@@ -178,5 +187,24 @@ export class GuildSettingsComponent implements OnInit {
 
   memberName(member: GuildMember): string {
     return member.discord.global_name ?? member.discord.username ?? 'Discord user';
+  }
+
+  async saveWarcraftLogsLink(): Promise<void> {
+    this.savingLink.set(true);
+    this.linkError.set(null);
+    try {
+      const guild = await firstValueFrom(
+        this.guildService.setWarcraftLogsLink(this.context.id, this.warcraftLogsLink().trim()),
+      );
+      this.context.set({ ...this.guild()!, warcraftlogs_guild_id: guild.warcraftlogs_guild_id });
+    } catch (error) {
+      this.linkError.set(
+        error instanceof HttpErrorResponse && error.status === 400
+          ? 'That is not a Warcraft Logs guild link. Open the guild on Warcraft Logs and copy its address.'
+          : 'Failed to save the link. Please try again.',
+      );
+    } finally {
+      this.savingLink.set(false);
+    }
   }
 }

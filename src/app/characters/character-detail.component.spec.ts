@@ -1,51 +1,25 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PLATFORM_ID, computed, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { AuthState, SafeUser } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
+import { BisService } from '../bis/bis-data';
 import { CharacterService } from '../character.service';
-import {
-  CharacterBattleNetSnapshot,
-  CharacterDetail,
-  CharacterWarcraftLogsSnapshot,
-} from '../guild.models';
-import { CharacterDetailComponent } from './character-detail.component';
+import { CharacterDetail } from '../guild.models';
+import { CharacterDetailComponent, parseColor } from './character-detail.component';
 
-const stubUser: SafeUser = {
+const user: SafeUser = {
   id: 'user-1',
   created_at: '2026-05-01T00:00:00Z',
-  discord: {
-    id: 'discord-1',
-    username: 'raider',
-    global_name: 'Raid Leader',
-    avatar_url: 'https://cdn.example.test/avatar.png',
-  },
+  discord: { id: 'd', username: 'raider', global_name: 'Raider', avatar_url: '' },
 };
+const signedIn: AuthState = { status: 'authenticated', user, session: {} as never };
+const fresh = new Date().toISOString();
 
-const stubBnet: CharacterBattleNetSnapshot = {
-  avatar_url: null,
-  level: 70,
-  equipped_item_level: 350,
-  active_spec_name: 'Fury',
-  faction: 'alliance',
-  error: null,
-  fetched_at: '2026-05-01T00:00:00Z',
-};
-
-const stubWcl: CharacterWarcraftLogsSnapshot = {
-  gear: [{ id: 12345, slot: 1, permanentEnchant: null, gems: null }],
-  best_performance_average: 87.3,
-  median_performance_average: 72.1,
-  total_kills: 42,
-  partial: false,
-  error: null,
-  fetched_at: '2026-05-01T00:00:00Z',
-};
-
-const stubCharacter: CharacterDetail = {
+const character = (overrides: Partial<CharacterDetail> = {}): CharacterDetail => ({
   id: 'char-1',
   guild_id: 'guild-1',
   game_version: 'classicann',
@@ -53,59 +27,132 @@ const stubCharacter: CharacterDetail = {
   player_name: null,
   owner: null,
   can_manage: true,
-  name: 'Artheon',
+  name: 'Kravá',
   region: 'eu',
-  server: 'silvermoon',
+  server: 'Spineshatter',
   class: 'warrior',
-  race: 'Human',
-  spec: 'fury',
+  race: 'Orc',
+  spec: 'Fury',
   role: 'melee',
   rank: 'main',
   created_at: '2026-05-01T00:00:00Z',
   updated_at: '2026-05-01T00:00:00Z',
   deleted_at: null,
-  battlenet: stubBnet,
-  warcraftlogs: stubWcl,
-};
+  battlenet: {
+    avatar_url: 'https://render.example.test/avatar.jpg',
+    race_name: 'Orc',
+    class_name: 'Warrior',
+    level: 70,
+    equipped_item_level: 141,
+    active_spec_name: 'Fury',
+    faction: 'horde',
+    equipment: [
+      {
+        slot: 'head',
+        id: 32235,
+        name: 'Cursed Vision of Sargeras',
+        quality: 'epic',
+        item_level: null,
+        enchant_id: 3003,
+        gem_ids: [32409, 28363],
+        set_item_ids: [],
+      },
+      {
+        slot: 'finger_2',
+        id: 1,
+        name: 'Plain Ring',
+        quality: 'rare',
+        item_level: null,
+        enchant_id: null,
+        gem_ids: [],
+        set_item_ids: [],
+      },
+    ],
+    error: null,
+    fetched_at: fresh,
+  },
+  warcraftlogs: {
+    warcraftlogs_character_id: 99,
+    rankings: {
+      metric: 'dps',
+      raids: [
+        {
+          key: 'bt',
+          name: 'Black Temple',
+          zone_id: 1060,
+          best_performance_average: 96.2,
+          median_performance_average: 87,
+          total_kills: 11,
+          bosses: [
+            {
+              id: 50601,
+              name: "High Warlord Naj'entus",
+              rank_percent: 96.24,
+              median_percent: 87.04,
+              best_amount: 2519.1,
+              total_kills: 11,
+              fastest_kill_ms: 99528,
+            },
+          ],
+        },
+        {
+          key: 'hyjal',
+          name: 'Mount Hyjal',
+          zone_id: 1060,
+          best_performance_average: null,
+          median_performance_average: null,
+          total_kills: 0,
+          bosses: [],
+        },
+      ],
+    },
+    best_performance_average: 96.2,
+    median_performance_average: 87,
+    total_kills: 11,
+    partial: false,
+    error: null,
+    fetched_at: fresh,
+  },
+  ...overrides,
+});
 
 describe('CharacterDetailComponent', () => {
-  let fixture: ComponentFixture<CharacterDetailComponent>;
-  let characterService: Pick<
-    CharacterService,
-    'getCharacter' | 'refreshBattleNet' | 'refreshWarcraftLogs'
-  >;
-  let authState: ReturnType<typeof signal<AuthState>>;
+  let service: {
+    getCharacter: ReturnType<typeof vi.fn>;
+    refreshBattleNet: ReturnType<typeof vi.fn>;
+    refreshWarcraftLogs: ReturnType<typeof vi.fn>;
+  };
 
-  function buildAuthService(state: ReturnType<typeof signal<AuthState>>) {
-    return {
-      state: state.asReadonly(),
-      currentUser: computed(() => {
-        const s = state();
-        return s.status === 'authenticated' ? s.user : null;
-      }),
-    };
-  }
-
-  function setupModule(
-    initialAuthState: AuthState = { status: 'authenticated', user: stubUser, session: {} as never },
-    serviceStub: Partial<typeof characterService> = {},
-    platformId: Object = 'browser',
-  ): void {
-    authState = signal<AuthState>(initialAuthState);
-    characterService = {
-      getCharacter: vi.fn().mockReturnValue(of(stubCharacter)),
+  async function open(detail: CharacterDetail, auth: AuthState = signedIn, refreshLogs = of(null)) {
+    const state = signal(auth);
+    service = {
+      getCharacter: vi.fn().mockReturnValue(of(detail)),
       refreshBattleNet: vi.fn().mockReturnValue(of(null)),
-      refreshWarcraftLogs: vi.fn().mockReturnValue(of(null)),
-      ...serviceStub,
+      refreshWarcraftLogs: vi.fn().mockReturnValue(refreshLogs),
     };
-
     TestBed.configureTestingModule({
       imports: [CharacterDetailComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: buildAuthService(authState) },
-        { provide: CharacterService, useValue: characterService },
-        { provide: PLATFORM_ID, useValue: platformId },
+        {
+          provide: AuthService,
+          useValue: {
+            state: state.asReadonly(),
+            currentUser: computed(() => {
+              const s = state();
+              return s.status === 'authenticated' ? s.user : null;
+            }),
+          },
+        },
+        { provide: CharacterService, useValue: service },
+        {
+          provide: BisService,
+          useValue: {
+            list: () =>
+              of([{ slot: 'head', item: { id: 32235, name: 'Cursed Vision', source: '' } }]),
+          },
+        },
+        { provide: PLATFORM_ID, useValue: 'browser' },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -114,231 +161,80 @@ describe('CharacterDetailComponent', () => {
         },
       ],
     });
-  }
-
-  async function createComponent(): Promise<void> {
-    await TestBed.compileComponents();
-    fixture = TestBed.createComponent(CharacterDetailComponent);
-  }
-
-  async function render(): Promise<void> {
+    const fixture = TestBed.createComponent(CharacterDetailComponent);
     fixture.detectChanges();
-    await fixture.whenStable();
-    await Promise.resolve();
-    await Promise.resolve();
-    fixture.detectChanges();
-  }
-
-  it('unauthenticated state shows auth message and does not call the API', async () => {
-    setupModule({ status: 'unauthenticated' });
-    await createComponent();
-
-    await render();
-
-    expect(fixture.nativeElement.textContent).toContain(
-      'Please sign in to view character details.',
-    );
-    expect(characterService.getCharacter).not.toHaveBeenCalled();
-  });
-
-  it('loading state shows before character request resolves', async () => {
-    const pending = new Subject<CharacterDetail>();
-    setupModule(undefined, { getCharacter: vi.fn().mockReturnValue(pending.asObservable()) });
-    await createComponent();
-
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Loading...');
-    pending.next(stubCharacter);
-    pending.complete();
-    await fixture.whenStable();
-  });
-
-  it('404 state renders character not found message', async () => {
-    setupModule(undefined, {
-      getCharacter: vi
-        .fn()
-        .mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 }))),
-    });
-    await createComponent();
-
-    await render();
-
-    expect(fixture.nativeElement.textContent).toContain('Character not found.');
-  });
-
-  it('generic error state renders fallback load error', async () => {
-    setupModule(undefined, {
-      getCharacter: vi.fn().mockReturnValue(throwError(() => new Error('boom'))),
-    });
-    await createComponent();
-
-    await render();
-
-    expect(fixture.nativeElement.textContent).toContain(
-      'Failed to load character. Please try again.',
-    );
-  });
-
-  it('loaded state renders profile data, snapshots, gear, and rankings placeholder', async () => {
-    setupModule();
-    await createComponent();
-
-    await render();
-
-    const text = fixture.nativeElement.textContent;
-    expect(text).toContain('Artheon');
-    expect(text).toContain('Warrior');
-    expect(text).toContain('Fury');
-    expect(text).toContain('silvermoon');
-    expect(text).toContain('EU');
-    expect(text).toContain('Rankings');
-    expect(text).toContain('Per-boss rankings coming soon.');
-
-    const gearAnchor = fixture.nativeElement.querySelector(
-      'a[href="https://www.wowhead.com/tbc/item=12345&"]',
-    );
-    expect(gearAnchor).not.toBeNull();
-    expect(gearAnchor.getAttribute('data-wh-icon-size')).toBe('large');
-  });
-
-  it('hides refresh buttons from viewers who cannot manage the character', async () => {
-    setupModule();
-    await createComponent();
-    await render();
-    expect(fixture.nativeElement.textContent).toContain('Refresh BNet Data');
-
-    fixture.componentInstance.character.update((c) => ({ ...c!, can_manage: false }));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('Refresh BNet Data');
-
-    fixture.componentInstance.character.update((c) => ({ ...c!, can_manage: true, game_version: 'forever' }));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('Refresh BNet Data');
-  });
-
-  it('gear href includes permanent enchant when present', async () => {
-    setupModule(undefined, {
-      getCharacter: vi.fn().mockReturnValue(
-        of({
-          ...stubCharacter,
-          warcraftlogs: {
-            ...stubWcl,
-            gear: [{ id: 12345, slot: 1, permanentEnchant: 999, gems: null }],
-          },
-        }),
-      ),
-    });
-    await createComponent();
-
-    await render();
-
-    const links: NodeListOf<HTMLAnchorElement> = fixture.nativeElement.querySelectorAll('a');
-    expect(
-      Array.from(links).some(
-        (link) => link.getAttribute('href') === 'https://www.wowhead.com/tbc/item=12345&ench=999&',
-      ),
-    ).toBe(true);
-  });
-
-  it('gear href includes gem ids when present', async () => {
-    setupModule(undefined, {
-      getCharacter: vi.fn().mockReturnValue(
-        of({
-          ...stubCharacter,
-          warcraftlogs: {
-            ...stubWcl,
-            gear: [
-              {
-                id: 12345,
-                slot: 1,
-                permanentEnchant: null,
-                gems: [
-                  { id: 1, icon: 'a', itemLevel: 70 },
-                  { id: 2, icon: 'b', itemLevel: 70 },
-                ],
-              },
-            ],
-          },
-        }),
-      ),
-    });
-    await createComponent();
-
-    await render();
-
-    const links: NodeListOf<HTMLAnchorElement> = fixture.nativeElement.querySelectorAll('a');
-    expect(
-      Array.from(links).some(
-        (link) => link.getAttribute('href') === 'https://www.wowhead.com/tbc/item=12345&gems=1:2&',
-      ),
-    ).toBe(true);
-  });
-
-  it('hides BattleNet and WCL sections when snapshots are null', async () => {
-    setupModule(undefined, {
-      getCharacter: vi
-        .fn()
-        .mockReturnValue(of({ ...stubCharacter, battlenet: null, warcraftlogs: null })),
-    });
-    await createComponent();
-
-    await render();
-
-    const text = fixture.nativeElement.textContent;
-    expect(text).not.toContain('Battle.net');
-    expect(text).not.toContain('WarcraftLogs');
-    expect(text).not.toContain('Rankings');
-  });
-
-  it('refresh BNet calls refresh endpoint then refetches the character', async () => {
-    setupModule();
-    await createComponent();
-    await render();
-
-    await fixture.componentInstance.onRefreshBNet();
-
-    expect(characterService.refreshBattleNet).toHaveBeenCalledWith('char-1');
-    expect(characterService.getCharacter).toHaveBeenCalledTimes(2);
-  });
-
-  it('refresh WCL calls refresh endpoint then refetches the character', async () => {
-    setupModule();
-    await createComponent();
-    await render();
-
-    await fixture.componentInstance.onRefreshWcl();
-
-    expect(characterService.refreshWarcraftLogs).toHaveBeenCalledWith('char-1');
-    expect(characterService.getCharacter).toHaveBeenCalledTimes(2);
-  });
-
-  it('refresh errors are shown inline', async () => {
-    setupModule(undefined, {
-      refreshBattleNet: vi.fn().mockReturnValue(throwError(() => new Error('refresh failed'))),
-    });
-    await createComponent();
-    await render();
-
-    await fixture.componentInstance.onRefreshBNet();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Failed to refresh Battle.net data.');
-  });
-
-  it('calls WowHead refreshLinks after character loads in browser platform', async () => {
-    const refreshLinks = vi.fn();
-    (window as unknown as { $WowheadPower?: { refreshLinks: () => void } }).$WowheadPower = {
-      refreshLinks,
-    };
-    setupModule();
-    await createComponent();
-
-    await render();
-    // refreshLinks is deferred to the next macrotask so WowHead sees the rendered anchors
+    // The page loads in ngOnInit, which the fixture does not wait for.
     await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
 
-    expect(refreshLinks).toHaveBeenCalled();
-    delete (window as unknown as { $WowheadPower?: { refreshLinks: () => void } }).$WowheadPower;
+  it('lays worn gear out on the sheet with enchants, gems and BiS marks', async () => {
+    const el = await open(character());
+
+    const head = el.querySelector<HTMLAnchorElement>('a[aria-label^="Head:"]')!;
+    expect(head.href).toBe('https://www.wowhead.com/tbc/item=32235&ench=3003&gems=32409:28363');
+    expect(head.parentElement!.textContent).toContain('BiS');
+    expect(el.querySelector('a[aria-label^="Finger:"]')!.parentElement!.textContent).not.toContain(
+      'BiS',
+    );
+    expect(el.querySelector('[title="Neck (empty)"]')).not.toBeNull();
+    expect(el.textContent!.replace(/\s+/g, ' ')).toContain('Level 70 Orc Warrior');
+    expect(el.textContent).toContain('Item level 141');
+  });
+
+  it('shows the raid logs per raid and boss', async () => {
+    const el = await open(character());
+
+    expect(el.querySelector('.logs-best-value')!.textContent!.trim()).toBe('96.2');
+    const captions = [...el.querySelectorAll('caption')].map((c) => c.textContent!.trim());
+    expect(captions[0]).toContain('Black Temple');
+    expect(captions[1]).toContain('Mount Hyjal');
+    expect(el.textContent).toContain("High Warlord Naj'entus");
+    expect(el.textContent).toContain('No kills logged.');
+    // Fresh data is not fetched again.
+    expect(service.refreshBattleNet).not.toHaveBeenCalled();
+    expect(service.refreshWarcraftLogs).not.toHaveBeenCalled();
+  });
+
+  it('fetches gear and logs that are missing or old when the page opens', async () => {
+    await open(character({ battlenet: null, warcraftlogs: null }));
+
+    expect(service.refreshBattleNet).toHaveBeenCalledWith('char-1');
+    expect(service.refreshWarcraftLogs).toHaveBeenCalledWith('char-1');
+  });
+
+  it('points Forever characters without a guild link to guild settings', async () => {
+    const missing = new HttpErrorResponse({
+      status: 409,
+      error: { error: { code: 'warcraftlogs.guild_link_missing' } },
+    });
+    const el = await open(
+      character({ game_version: 'forever', warcraftlogs: null }),
+      signedIn,
+      throwError(() => missing),
+    );
+
+    expect(el.querySelector('a[href="/guilds/guild-1/settings"]')).not.toBeNull();
+  });
+
+  it('asks to sign in without loading anything', async () => {
+    const el = await open(character(), { status: 'unauthenticated' });
+
+    expect(el.textContent).toContain('Please sign in');
+    expect(service.getCharacter).not.toHaveBeenCalled();
+  });
+
+  it('colours parses as Warcraft Logs does', () => {
+    expect([null, 10, 30, 60, 80, 96, 99.5, 100].map(parseColor)).toEqual([
+      'parse-none',
+      'parse-gray',
+      'parse-green',
+      'parse-blue',
+      'parse-purple',
+      'parse-orange',
+      'parse-pink',
+      'parse-gold',
+    ]);
   });
 });

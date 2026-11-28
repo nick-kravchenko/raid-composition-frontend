@@ -17,6 +17,8 @@ export interface Guild {
   membership_role: GuildRole | null;
   /** Games this guild is imported for or has characters in. */
   game_versions?: GameVersion[];
+  /** The guild on Warcraft Logs, which Forever characters are found through. */
+  warcraftlogs_guild_id?: number | null;
 }
 
 export interface GuildMemberDiscord {
@@ -134,31 +136,63 @@ export interface CharactersResponse {
   characters: Character[];
 }
 
-export interface WclGearItem {
+/** An item the character wears, as Battle.net reports it. */
+export interface EquippedItem {
+  /** Battle.net's slot, lower-cased: head, finger_1, main_hand, ... */
+  slot: string;
   id: number;
-  slot: number;
-  permanentEnchant: number | null;
-  gems:
-    | {
-        icon: string;
-        id: number;
-        itemLevel: number;
-      }[]
-    | null;
+  name: string | null;
+  quality: string | null;
+  item_level: number | null;
+  enchant_id: number | null;
+  gem_ids: number[];
+  /** Pieces of the item's set worn with it, for the set bonus in its tooltip. */
+  set_item_ids: number[];
 }
 
 export interface CharacterBattleNetSnapshot {
   avatar_url: string | null;
+  main_raw_url?: string | null;
+  race_name?: string | null;
+  class_name?: string | null;
   level: number | null;
   equipped_item_level: number | null;
   active_spec_name: string | null;
   faction: string | null;
+  equipment?: EquippedItem[] | null;
   error: string | null;
   fetched_at: string | null;
 }
 
+export interface BossRanking {
+  id: number;
+  name: string;
+  rank_percent: number | null;
+  median_percent: number | null;
+  best_amount: number | null;
+  total_kills: number;
+  fastest_kill_ms: number | null;
+}
+
+export interface RaidRanking {
+  key: string;
+  name: string;
+  zone_id: number;
+  best_performance_average: number | null;
+  median_performance_average: number | null;
+  total_kills: number;
+  bosses: BossRanking[];
+}
+
+export interface RaidRankings {
+  metric: 'dps' | 'hps';
+  raids: RaidRanking[];
+}
+
 export interface CharacterWarcraftLogsSnapshot {
-  gear: WclGearItem[];
+  warcraftlogs_character_id?: number | null;
+  /** Older snapshots hold Warcraft Logs' raw zone rankings instead. */
+  rankings?: RaidRankings | Record<string, unknown> | null;
   best_performance_average: number | null;
   median_performance_average: number | null;
   total_kills: number;

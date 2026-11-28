@@ -34,6 +34,7 @@ import { GuildService } from '../guild.service';
 import { GuildContext } from '../guilds/guild-context';
 import { shortUrl } from '../links';
 import { PageHeaderComponent } from '../shared/page-header.component';
+import { PageTitle } from '../page-title';
 import { ConfirmOverlayComponent } from '../shared/confirm-overlay.component';
 import { IconComponent } from '../shared/icon.component';
 import { CharacterTileComponent } from './character-tile.component';
@@ -110,6 +111,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   readonly composition = signal<Composition | null>(null);
   readonly characters = signal<Character[]>([]);
   readonly name = signal('');
+  private readonly _title = inject(PageTitle).showDetail(computed(() => this.name().trim()));
   readonly raidSize = signal(25);
   readonly raids = signal<CompositionRaid[]>([]);
   readonly unauthenticated = signal(false);

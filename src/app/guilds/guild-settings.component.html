@@ -105,6 +105,39 @@
         <p class="rc-muted">Characters and in-game ranks update from Battle.net automatically.</p>
       </section>
 
+      @if (playsForever()) {
+        <section class="rc-panel" aria-labelledby="wcl-title">
+          <h2 id="wcl-title" class="rc-heading">Warcraft Logs</h2>
+          <p class="rc-muted">
+            Warcraft Logs finds WoW Forever characters only through their guild. Paste the guild's
+            link from Warcraft Logs, such as https://forever.warcraftlogs.com/guild/id/123456.
+          </p>
+          @if (isAdmin()) {
+            <form class="wcl-form" (submit)="$event.preventDefault(); saveWarcraftLogsLink()">
+              <input
+                type="url"
+                aria-label="Warcraft Logs guild link"
+                placeholder="https://forever.warcraftlogs.com/guild/id/…"
+                [value]="warcraftLogsLink()"
+                (input)="warcraftLogsLink.set($any($event.target).value)"
+              />
+              <button class="btn btn-primary btn--sm" type="submit" [disabled]="savingLink()">
+                {{ savingLink() ? 'Saving…' : 'Save' }}
+              </button>
+            </form>
+          } @else if (g.warcraftlogs_guild_id) {
+            <a class="rc-link" [href]="savedWarcraftLogsUrl()" target="_blank" rel="noopener">{{
+              savedWarcraftLogsUrl()
+            }}</a>
+          } @else {
+            <p class="rc-muted">Not set yet. A guild admin can add it.</p>
+          }
+          @if (linkError()) {
+            <p class="rc-notice rc-notice--error" role="alert">{{ linkError() }}</p>
+          }
+        </section>
+      }
+
       @if (isLeader() && syncImports().length > 0) {
         @if (gameVersions().length > 1) {
           <div class="rc-tabs" role="tablist" aria-label="Game version">

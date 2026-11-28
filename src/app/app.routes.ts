@@ -10,10 +10,11 @@ import type { CompositionEditorComponent } from './compositions/composition-edit
 export const routes: Routes = [
   {
     path: 'auth/battlenet/callback',
+    title: 'Connecting Battle.net',
     loadComponent: () =>
       import('./auth/battlenet-callback.component').then((m) => m.BattleNetCallbackComponent),
   },
-  { path: 'auth/discord/callback', component: DiscordCallbackComponent },
+  { path: 'auth/discord/callback', title: 'Signing in', component: DiscordCallbackComponent },
   {
     path: '',
     component: LayoutComponent,
@@ -36,12 +37,14 @@ export const routes: Routes = [
       },
       {
         path: 'profile',
+        title: 'Profile',
         loadComponent: () =>
           import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
       },
-      { path: 'style-demo', component: StyleDemoComponent },
+      { path: 'style-demo', title: 'Style demo', component: StyleDemoComponent },
       {
         path: 'guilds',
+        title: 'Guilds',
         loadComponent: () => import('./guilds/guilds.component').then((m) => m.GuildsComponent),
       },
       {
@@ -53,11 +56,13 @@ export const routes: Routes = [
           { path: '', pathMatch: 'full', redirectTo: 'characters' },
           {
             path: 'characters',
+            title: 'Characters',
             loadComponent: () =>
               import('./guilds/guild-characters.component').then((m) => m.GuildCharactersComponent),
           },
           {
             path: 'compositions',
+            title: 'Compositions',
             loadComponent: () =>
               import('./compositions/composition-list.component').then(
                 (m) => m.CompositionListComponent,
@@ -65,6 +70,7 @@ export const routes: Routes = [
           },
           {
             path: 'compositions/:compositionId',
+            title: 'Composition',
             canDeactivate: [(editor: CompositionEditorComponent | null) => editor?.flush() ?? true],
             loadComponent: () =>
               import('./compositions/composition-editor.component').then(
@@ -82,6 +88,7 @@ export const routes: Routes = [
           },
           {
             path: 'assignments',
+            title: 'Assignments',
             data: { section: 'assignments' },
             loadComponent: () =>
               import('./compositions/composition-list.component').then(
@@ -96,18 +103,32 @@ export const routes: Routes = [
           },
           {
             path: 'assignments/:compositionId/:tab',
+            title: 'Assignments',
             loadComponent: () =>
               import('./assignments/assignments.component').then((m) => m.AssignmentsComponent),
           },
           {
             path: 'settings',
+            title: 'Guild settings',
             loadComponent: () =>
               import('./guilds/guild-settings.component').then((m) => m.GuildSettingsComponent),
           },
         ],
       },
+      { path: 'bis', pathMatch: 'full', redirectTo: 'bis/tbc' },
+      {
+        path: 'bis/:game',
+        title: 'Best in slot',
+        loadComponent: () => import('./bis/bis.component').then((m) => m.BisComponent),
+      },
+      {
+        path: 'bis/:game/:spec',
+        title: 'Best in slot',
+        loadComponent: () => import('./bis/bis.component').then((m) => m.BisComponent),
+      },
       {
         path: 'characters/:id',
+        title: 'Character',
         loadComponent: () =>
           import('./characters/character-detail.component').then((m) => m.CharacterDetailComponent),
       },
