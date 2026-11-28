@@ -31,11 +31,24 @@ const angularApp = new AngularNodeAppEngine();
  */
 app.use(
   express.static(browserDistFolder, {
-    maxAge: '1y',
     index: false,
     redirect: false,
+    setHeaders: (res, path) => res.setHeader('Cache-Control', cacheControl(path)),
   }),
 );
+
+/**
+ * Build output named by its content (main-AB12CD.js) never changes, so browsers and Cloudflare
+ * keep it for a year. Pages must be checked every time, so a deploy shows at once. Everything
+ * else keeps its name across deploys, such as best-in-slot lists and icons, and is kept an hour.
+ */
+export function cacheControl(path: string): string {
+  if (/\.html$/.test(path)) return 'no-cache';
+  if (/[\\/](main|chunk|polyfills|styles)-[A-Za-z0-9_-]{8,}\.(js|css)$/.test(path)) {
+    return 'public, max-age=31536000, immutable';
+  }
+  return 'public, max-age=3600';
+}
 
 /**
  * Handle all other requests by rendering the Angular application.
