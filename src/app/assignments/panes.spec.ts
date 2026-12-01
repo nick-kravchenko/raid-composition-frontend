@@ -61,13 +61,117 @@ describe('assignment panes', () => {
     expect(actions(pane, 'hunters', 'Misdirect')).toEqual(['Hunter > Skull']);
   });
 
-  it('assigns tanks and their healers by class', () => {
+  it('spreads all healers across tanks in roster order', () => {
     expect(actions(build('raid-wide', roster), 'tanks', 'Target to heal (2 mobs)')).toEqual([
       'Holy > Feral',
-      'Priest > Feral',
       'Resto > Prot',
+      'Priest > Feral',
       'Tree > Prot',
     ]);
+  });
+
+  it('assigns Forever raid buffs without spec preferences and splits dispels separately', () => {
+    const slots = [
+      character('Bear', 'druid', 'Feral', 'tank'),
+      character('Mage1', 'mage', 'Fire', 'ranged'),
+      character('Healer1', 'priest', 'Holy', 'heal'),
+      character('Shadow', 'priest', 'Shadow', 'ranged'),
+      character('Healer2', 'priest', 'Discipline', 'heal'),
+      character('Mage2', 'mage', 'Frost', 'ranged'),
+      character('LastBear', 'druid', 'Feral', 'tank'),
+      ...Array(8).fill(undefined),
+    ];
+    const pane = build('raid-wide', slots, undefined, 'forever');
+    expect(actions(pane, 'druids', 'MotW')).toEqual(['LastBear > Entire raid']);
+    expect(actions(pane, 'mages', 'Arcane Brilliance')).toEqual(['Mage2 > Entire raid']);
+    expect(actions(pane, 'priests', 'Fortitude')).toEqual(['Healer1 > Entire raid']);
+    expect(actions(pane, 'priests', 'Spirit')).toEqual(['Shadow > Entire raid']);
+    expect(actions(pane, 'priests', 'Shadow Protection')).toEqual(['Healer2 > Entire raid']);
+    expect(actions(pane, 'dispels', 'Dispel')).toEqual([
+      'Healer1 > Group 1',
+      'Healer1 > Group 2',
+      'Healer2 > Group 3',
+    ]);
+    expect(pane.bosses.map((b) => b.key)).not.toContain('paladins');
+    expect(build('raid-wide', roster, undefined, 'forever').bosses.map((b) => b.key)).not.toContain(
+      'dispels',
+    );
+  });
+
+  it.each(['classicann', 'forever'] as const)(
+    'splits decurses and all tank healing evenly in %s',
+    (game) => {
+      const slots = [
+        character('Bear', 'druid', 'Feral', 'tank'),
+        character('Mage', 'mage', 'Fire', 'ranged'),
+        character('Tree', 'druid', 'Restoration', 'heal'),
+        character('Moonkin', 'druid', 'Balance', 'ranged'),
+        character('Wall', 'warrior', 'Protection', 'tank'),
+        character('Light1', 'paladin', 'Holy', 'heal'),
+        character('Light2', 'paladin', 'Holy', 'heal'),
+        character('Light3', 'paladin', 'Holy', 'heal'),
+        ...Array(17).fill(undefined),
+      ];
+      const pane = build('raid-wide', slots, undefined, game);
+      expect(actions(pane, 'decurse', 'Decurse')).toEqual([
+        'Mage > Group 1',
+        'Mage > Group 2',
+        'Tree > Group 3',
+        'Tree > Group 4',
+        'Moonkin > Group 5',
+      ]);
+      expect(actions(pane, 'tanks', 'Target to heal (2 mobs)')).toEqual([
+        'Tree > Bear',
+        'Light1 > Wall',
+        'Light2 > Bear',
+        'Light3 > Wall',
+      ]);
+      expect(actions(pane, 'paladins', 'Heal')).toEqual([
+        'Light1 > Bear',
+        'Light2 > Wall',
+        'Light3 > Bear',
+      ]);
+    },
+  );
+
+  it('uses Forever tank priorities and curses, hiding TBC-only cards', () => {
+    const slots = [
+      character('Bear', 'druid', 'Feral', 'tank'),
+      character('Prot', 'paladin', 'Protection', 'tank'),
+      character('Wall', 'warrior', 'Protection', 'tank'),
+      character('Lock1', 'warlock', 'Destruction', 'ranged'),
+      character('Lock2', 'warlock', 'Affliction', 'ranged'),
+    ];
+    const pane = build('raid-wide', slots, undefined, 'forever');
+    expect(actions(pane, 'tanks', 'Target to tank (2 mobs)')).toEqual([
+      'Wall > Skull',
+      'Bear > Cross',
+    ]);
+    expect(
+      actions(
+        build('raid-wide', slots.slice(0, 2), undefined, 'forever'),
+        'tanks',
+        'Target to tank (2 mobs)',
+      ),
+    ).toEqual(['Prot > Skull', 'Bear > Cross']);
+    expect(
+      actions(
+        build('raid-wide', slots.slice(0, 1), undefined, 'forever'),
+        'tanks',
+        'Target to tank (2 mobs)',
+      ),
+    ).toEqual(['Bear > Skull', '- > Cross']);
+    expect(actions(pane, 'warlocks', 'Curse')).toEqual(['Lock1 > CoR', 'Lock2 > CoE']);
+    expect(pane.bosses.find((b) => b.key === 'tanks')!.cards).toHaveLength(2);
+    expect(pane.bosses.find((b) => b.key === 'warlocks')!.cards).toHaveLength(1);
+    const singlePriest = build(
+      'raid-wide',
+      [character('Shadow', 'priest', 'Shadow', 'ranged')],
+      undefined,
+      'forever',
+    );
+    for (const buff of ['Fortitude', 'Spirit', 'Shadow Protection'])
+      expect(actions(singlePriest, 'priests', buff)).toEqual(['Shadow > Entire raid']);
   });
 
   it('reads Magtheridon clickers from the end of each group', () => {
