@@ -15,6 +15,7 @@ const DRAFT =
 interface DraftEncounter {
   key: string;
   title: string;
+  icon: IconName;
   hint?: string;
   duty?: 'souls' | 'marks' | 'fire' | 'dream' | 'spirits';
 }
@@ -23,76 +24,86 @@ interface DraftEncounter {
 export const BARROW_DEEPS: readonly DraftEncounter[] = [
   {
     key: 'chillhowl',
+    icon: 'chillhowl',
     title: 'Chillhowl',
     hint: 'Some earlier lists use Deepscar Matriarch for this slot; the encounter name is unconfirmed.',
   },
-  { key: 'elder-tangleclaw', title: 'Elder Tangleclaw' },
-  { key: 'khalith', title: 'Khalith the Dreadspinner' },
-  { key: 'well-of-sorrow', title: 'Well of Sorrow' },
-  { key: 'amethrax', title: 'Amethrax' },
-  { key: 'dellynar', title: "Del'lynar Songwood" },
-  { key: 'ravus-and-darlissa', title: 'Ravus and Darlissa' },
-  { key: 'sonya', title: 'Sonya Darkhallow' },
+  { key: 'elder-tangleclaw', icon: 'elderTangleclaw', title: 'Elder Tangleclaw' },
+  { key: 'khalith', icon: 'khalith', title: 'Khalith the Dreadspinner' },
+  { key: 'well-of-sorrow', icon: 'wellOfSorrow', title: 'Well of Sorrow' },
+  { key: 'amethrax', icon: 'amethrax', title: 'Amethrax' },
+  { key: 'dellynar', icon: 'dellynar', title: "Del'lynar Songwood" },
+  { key: 'ravus-and-darlissa', icon: 'ravusAndDarlissa', title: 'Ravus and Darlissa' },
+  { key: 'sonya', icon: 'sonya', title: 'Sonya Darkhallow' },
 ];
 
 export const HYJAL_SUMMIT: readonly DraftEncounter[] = [
-  { key: 'bandalar', title: 'Bandalar' },
+  { key: 'bandalar', icon: 'bandalar', title: 'Bandalar' },
   {
     key: 'ancient-of-decay',
+    icon: 'ancientOfDecay',
     title: 'Ancient of Decay',
     hint: 'A possible Nature breath is datamined; raid damage and timing need verification.',
   },
   {
     key: 'time-lost-battalion',
+    icon: 'timeLostBattalion',
     title: 'Time-Lost Battalion',
     hint: 'Time-Lost Arrow appears in client spell text; target handling is unconfirmed.',
   },
   {
     key: 'sylvestris',
+    icon: 'sylvestris',
     title: 'Sylvestris Dusksong',
     hint: 'Datamined links to Stormwraith and shared health; encounter handling is unconfirmed.',
   },
   {
     key: 'old-gloomlurker',
+    icon: 'oldGloomlurker',
     title: 'Old Gloomlurker',
     hint: 'Renewing Fog appears in spell text. Verify who it heals before planning movement.',
   },
-  { key: 'gharalis', title: 'Gharalis the Abyssal' },
+  { key: 'gharalis', icon: 'gharalis', title: 'Gharalis the Abyssal' },
   {
     key: 'kathris',
+    icon: 'kathris',
     title: 'Kathris the Haunted',
     hint: 'Datamined souls, Soul Rip and fear. Verify dispel consequences before dispelling.',
     duty: 'souls',
   },
   {
     key: 'anara',
+    icon: 'anara',
     title: 'Anara Chillwind',
     hint: 'Datamined marks leave hazards; Singularity is lethal. Confirm safe mark placement and removal.',
     duty: 'marks',
   },
   {
     key: 'elder-minderel',
+    icon: 'elderMinderel',
     title: 'Elder Minderel',
     hint: 'Crystallize suggests a Fire vulnerability window; its trigger is unconfirmed.',
     duty: 'fire',
   },
-  { key: 'tracker-stillwind', title: 'Tracker Stillwind' },
-  { key: 'council-of-thorns', title: 'Council of Thorns' },
+  { key: 'tracker-stillwind', icon: 'trackerStillwind', title: 'Tracker Stillwind' },
+  { key: 'council-of-thorns', icon: 'councilOfThorns', title: 'Council of Thorns' },
   {
     key: 'nythus',
+    icon: 'nythus',
     title: 'Nythus the Dreambound',
     hint: 'Emerald Stasis and Dream effects are datamined; entry, exit and timing are unconfirmed.',
     duty: 'dream',
   },
   {
     key: 'wild-king',
+    icon: 'wildKing',
     title: 'The Wild King',
     hint: 'Datamined forms, spirits, pools and fear; phase timings and responses need verification.',
     duty: 'spirits',
   },
 ];
 
-function draftPane(raid: RaidRoster, encounters: readonly DraftEncounter[], icon: IconName): Pane {
+function draftPane(raid: RaidRoster, encounters: readonly DraftEncounter[]): Pane {
   const tanks = raid.withRole('tank');
   const healers = raid.withRole('heal');
   const ranged = raid.withRole('ranged');
@@ -174,7 +185,7 @@ function draftPane(raid: RaidRoster, encounters: readonly DraftEncounter[], icon
     return {
       key: encounter.key,
       title: encounter.title,
-      icon,
+      icon: encounter.icon,
       cards,
       note: context + '\n\n' + spacedNote(encounter.title, cards),
     };
@@ -186,7 +197,5 @@ function draftPane(raid: RaidRoster, encounters: readonly DraftEncounter[], icon
   };
 }
 
-export const barrowDeepsPane = (raid: RaidRoster): Pane =>
-  draftPane(raid, BARROW_DEEPS, 'barrowDeeps');
-export const hyjalSummitPane = (raid: RaidRoster): Pane =>
-  draftPane(raid, HYJAL_SUMMIT, 'hyjalSummit');
+export const barrowDeepsPane = (raid: RaidRoster): Pane => draftPane(raid, BARROW_DEEPS);
+export const hyjalSummitPane = (raid: RaidRoster): Pane => draftPane(raid, HYJAL_SUMMIT);

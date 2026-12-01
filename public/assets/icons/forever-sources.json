@@ -1,0 +1,213 @@
+{
+  "source": "https://warcraft.wiki.gg/wiki/Warcraft_3_icons",
+  "notice": "Warcraft III artwork by Blizzard Entertainment, referenced via Warcraft Wiki. Portrait choices are provisional visual stand-ins, not verified Forever NPC model matches.",
+  "icons": [
+    {
+      "key": "barrowDeeps",
+      "subject": "Barrow Deeps",
+      "file": "BTNIllidanPrisonWagon.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNIllidanPrisonWagon.png",
+      "download": "https://warcraft.wiki.gg/images/BTNIllidanPrisonWagon.png?cd31df",
+      "reason": "Illidan's prison wagon represents the raid's prison setting.",
+      "modelVerified": false
+    },
+    {
+      "key": "hyjalSummit",
+      "subject": "Hyjal Summit",
+      "file": "BTNTreeOfEternity.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNTreeOfEternity.png",
+      "download": "https://warcraft.wiki.gg/images/BTNTreeOfEternity.png?d61a15",
+      "reason": "World Tree building represents the Nordrassil setting.",
+      "modelVerified": false
+    },
+    {
+      "key": "chillhowl",
+      "subject": "Chillhowl",
+      "file": "BTNPolarFurbolg.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNPolarFurbolg.png",
+      "download": "https://warcraft.wiki.gg/images/BTNPolarFurbolg.png?fbefcf",
+      "reason": "Provisional polar furbolg; the current NPC model is not verified.",
+      "modelVerified": false
+    },
+    {
+      "key": "elderTangleclaw",
+      "subject": "Elder Tangleclaw",
+      "file": "BTNBearForm.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNBearForm.png",
+      "download": "https://warcraft.wiki.gg/images/BTNBearForm.png?8ffd33",
+      "reason": "Provisional bear-form druid.",
+      "modelVerified": false
+    },
+    {
+      "key": "khalith",
+      "subject": "Khalith the Dreadspinner",
+      "file": "BTNSpiderBlack.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNSpiderBlack.png",
+      "download": "https://warcraft.wiki.gg/images/BTNSpiderBlack.png?361cb4",
+      "reason": "Provisional dark spider.",
+      "modelVerified": false
+    },
+    {
+      "key": "wellOfSorrow",
+      "subject": "Well of Sorrow",
+      "file": "BTNCorruptedMoonWell.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNCorruptedMoonWell.png",
+      "download": "https://warcraft.wiki.gg/images/BTNCorruptedMoonWell.png?f736dc",
+      "reason": "Provisional corrupted well building.",
+      "modelVerified": false
+    },
+    {
+      "key": "amethrax",
+      "subject": "Amethrax",
+      "file": "BTNRockGolem.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNRockGolem.png",
+      "download": "https://warcraft.wiki.gg/images/BTNRockGolem.png?647942",
+      "reason": "Provisional stone creature; model unknown.",
+      "modelVerified": false
+    },
+    {
+      "key": "dellynar",
+      "subject": "Del'lynar Songwood",
+      "file": "BTNDruidOfTheClaw.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNDruidOfTheClaw.png",
+      "download": "https://warcraft.wiki.gg/images/BTNDruidOfTheClaw.png?f19c6e",
+      "reason": "Provisional night elf druid.",
+      "modelVerified": false
+    },
+    {
+      "key": "ravusAndDarlissa",
+      "subject": "Ravus and Darlissa",
+      "file": "BTNSpiderGreen.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNSpiderGreen.png",
+      "download": "https://warcraft.wiki.gg/images/BTNSpiderGreen.png?bf5c4f",
+      "reason": "Provisional spider encounter; the reported spider pair has no confirmed name mapping.",
+      "modelVerified": false
+    },
+    {
+      "key": "sonya",
+      "subject": "Sonya Darkhallow",
+      "file": "BTNHeroWarden.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNHeroWarden.png",
+      "download": "https://warcraft.wiki.gg/images/BTNHeroWarden.png?61c7fb",
+      "reason": "Provisional Warden, suggested by Darkened Glaive references.",
+      "modelVerified": false
+    },
+    {
+      "key": "bandalar",
+      "subject": "Bandalar",
+      "file": "BTNKeeperOfTheGrove.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNKeeperOfTheGrove.png",
+      "download": "https://warcraft.wiki.gg/images/BTNKeeperOfTheGrove.png?124271",
+      "reason": "Bandalar is a WC3 Keeper hero name; Forever model unverified.",
+      "modelVerified": false
+    },
+    {
+      "key": "ancientOfDecay",
+      "subject": "Ancient of Decay",
+      "file": "BTNCorruptedAncientOfWar.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNCorruptedAncientOfWar.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNCorruptedAncientOfWar.png/64px-BTNCorruptedAncientOfWar.png?72dbdf",
+      "reason": "Provisional corrupted ancient.",
+      "modelVerified": false
+    },
+    {
+      "key": "timeLostBattalion",
+      "subject": "Time-Lost Battalion",
+      "file": "BTNSkeletonArcher.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNSkeletonArcher.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNSkeletonArcher.png/64px-BTNSkeletonArcher.png?99bd0c",
+      "reason": "Provisional undead archer for the time-lost army.",
+      "modelVerified": false
+    },
+    {
+      "key": "sylvestris",
+      "subject": "Sylvestris Dusksong",
+      "file": "BTNHuntress.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNHuntress.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNHuntress.png/64px-BTNHuntress.png?8378db",
+      "reason": "Provisional night elf huntress.",
+      "modelVerified": false
+    },
+    {
+      "key": "oldGloomlurker",
+      "subject": "Old Gloomlurker",
+      "file": "BTNJungleBeast.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNJungleBeast.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNJungleBeast.png/64px-BTNJungleBeast.png?a35811",
+      "reason": "Provisional forest creature; model unknown.",
+      "modelVerified": false
+    },
+    {
+      "key": "gharalis",
+      "subject": "Gharalis the Abyssal",
+      "file": "BTNSnapDragon.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNSnapDragon.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNSnapDragon.png/64px-BTNSnapDragon.png?31c41d",
+      "reason": "Provisional reptilian match for the reported possessed crocolisk-like encounter.",
+      "modelVerified": false
+    },
+    {
+      "key": "kathris",
+      "subject": "Kathris the Haunted",
+      "file": "BTNBanshee.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNBanshee.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNBanshee.png/64px-BTNBanshee.png?59e229",
+      "reason": "Provisional spectral undead.",
+      "modelVerified": false
+    },
+    {
+      "key": "anara",
+      "subject": "Anara Chillwind",
+      "file": "BTNHeroMoonPriestess.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNHeroMoonPriestess.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNHeroMoonPriestess.png/64px-BTNHeroMoonPriestess.png?55129a",
+      "reason": "Provisional moon priestess, suggested by lunar spells.",
+      "modelVerified": false
+    },
+    {
+      "key": "elderMinderel",
+      "subject": "Elder Minderel",
+      "file": "BTNFurion.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNFurion.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNFurion.png/64px-BTNFurion.png?4cc8fd",
+      "reason": "Provisional elder night elf druid.",
+      "modelVerified": false
+    },
+    {
+      "key": "trackerStillwind",
+      "subject": "Tracker Stillwind",
+      "file": "BTNShandris.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNShandris.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNShandris.png/64px-BTNShandris.png?4c66bd",
+      "reason": "Provisional night elf ranger.",
+      "modelVerified": false
+    },
+    {
+      "key": "councilOfThorns",
+      "subject": "Council of Thorns",
+      "file": "BTNDruidOfTheTalon.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNDruidOfTheTalon.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNDruidOfTheTalon.png/64px-BTNDruidOfTheTalon.png?c38f8e",
+      "reason": "Provisional druid council representative.",
+      "modelVerified": false
+    },
+    {
+      "key": "nythus",
+      "subject": "Nythus the Dreambound",
+      "file": "BTNGreenDragon.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNGreenDragon.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNGreenDragon.png/64px-BTNGreenDragon.png?b7eb54",
+      "reason": "Provisional Emerald Dream dragon.",
+      "modelVerified": false
+    },
+    {
+      "key": "wildKing",
+      "subject": "The Wild King",
+      "file": "BTNHeroArchDruid.png",
+      "unitReference": "https://warcraft.wiki.gg/wiki/File:BTNHeroArchDruid.png",
+      "download": "https://warcraft.wiki.gg/images/thumb/BTNHeroArchDruid.png/64px-BTNHeroArchDruid.png?314fae",
+      "reason": "Provisional archdruid; model unknown.",
+      "modelVerified": false
+    }
+  ]
+}

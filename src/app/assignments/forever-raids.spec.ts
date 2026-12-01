@@ -20,6 +20,23 @@ const roster = new RaidRoster([
 ]);
 
 describe('Forever draft raids', () => {
+  it('gives both new raids and every boss distinct artwork', () => {
+    const newKeys = ['barrow-deeps', 'hyjal-summit'];
+    const raidIcons = PANES.filter((pane) => newKeys.includes(pane.key)).map((pane) => pane.icon);
+    const bossIcons = [...barrowDeepsPane(roster).bosses, ...hyjalSummitPane(roster).bosses].map(
+      (boss) => boss.icon,
+    );
+    const files = [...raidIcons, ...bossIcons].map((icon) => ICONS[icon]);
+    expect(files).toHaveLength(23);
+    expect(new Set(files).size).toBe(23);
+    const existingFiles = PANES.filter((pane) => !newKeys.includes(pane.key)).flatMap((pane) =>
+      [pane.icon, ...pane.build(roster, pane.games[0]).bosses.map((boss) => boss.icon)].map(
+        (icon) => ICONS[icon],
+      ),
+    );
+    for (const file of files) expect(existingFiles).not.toContain(file);
+  });
+
   it.each([
     ['barrow-deeps', barrowDeepsPane, 8],
     ['hyjal-summit', hyjalSummitPane, 13],
