@@ -37,6 +37,8 @@ export const ICONS = {
   tranquilizingShot: 'spell_nature_drowsy.jpg',
   decurse: 'spell_nature_removecurse.jpg',
   blackwingLair: 'raids-blackwing-lair.webp',
+  barrowDeeps: 'BTNEvilIllidan.webp',
+  hyjalSummit: 'BTNWispSplode.webp',
   raidWide: 'BTNFortress.webp',
   magtheridon: 'pit-lord.gif',
   tempestKeep: 'hero-blood-elf-prince.png',

@@ -1,6 +1,7 @@
 import { GameVersion } from '../guild.models';
 import { blackTemplePane } from './black-temple';
 import { blackwingLairPane } from './blackwing-lair';
+import { barrowDeepsPane, hyjalSummitPane } from './forever-raids';
 import { hyjalPane } from './hyjal';
 import { IconName, Pane, RaidRoster } from './assignment.models';
 import { raidWidePane } from './raid-wide';
@@ -54,6 +55,20 @@ export const PANES: PaneOption[] = [
     icon: 'leotheras',
     games: ['classicann'],
     build: blackTemplePane,
+  },
+  {
+    key: 'barrow-deeps',
+    label: 'Barrow Deeps (Draft)',
+    icon: 'barrowDeeps',
+    games: ['forever'],
+    build: barrowDeepsPane,
+  },
+  {
+    key: 'hyjal-summit',
+    label: 'Hyjal Summit (Draft)',
+    icon: 'hyjalSummit',
+    games: ['forever'],
+    build: hyjalSummitPane,
   },
   {
     key: 'bwl',

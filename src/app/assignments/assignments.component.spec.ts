@@ -84,7 +84,12 @@ describe('AssignmentsComponent', () => {
       ],
     }).compileComponents();
     // The guild page loads the guild before opening this page.
-    TestBed.inject(GuildContext).set({ id: 'g1', code: 'g1', name: 'G', membership_role: 'raider' } as Guild);
+    TestBed.inject(GuildContext).set({
+      id: 'g1',
+      code: 'g1',
+      name: 'G',
+      membership_role: 'raider',
+    } as Guild);
     fixture = TestBed.createComponent(AssignmentsComponent);
     element = fixture.nativeElement;
     fixture.detectChanges();
@@ -118,7 +123,12 @@ describe('AssignmentsComponent', () => {
   it('offers each game its own raids', async () => {
     await setup({ game: 'forever' });
     expect(element.textContent).toContain('This raid has no characters yet.');
-    expect(fixture.componentInstance.panes().map((pane) => pane.key)).toEqual(['raid-wide', 'bwl']);
+    expect(fixture.componentInstance.panes().map((pane) => pane.key)).toEqual([
+      'raid-wide',
+      'barrow-deeps',
+      'hyjal-summit',
+      'bwl',
+    ]);
   });
 
   it('copies notes and reports a refused clipboard', async () => {

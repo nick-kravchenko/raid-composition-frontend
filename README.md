@@ -163,7 +163,7 @@ Admin sees **Promote to Raider** / **Promote to Officer** buttons next to each a
 
 ## Assignments
 
-`/guilds/:code/compositions/:number/assignments/:pane` (for example `/guilds/x7kp2q/compositions/4/assignments/bt?raid=2`) shows who does what, worked out from the composition's groups, classes, specs and roles. Nothing is stored: change the composition and the assignments follow. Raid-wide duties cover both games; boss plans cover Gruul and Magtheridon, Serpentshrine Cavern, Tempest Keep, Mount Hyjal and Black Temple for TBC Anniversary, and Blackwing Lair for WoW Forever. Without a pane the address opens `raid-wide`. Notes are copied for the MRT addon.
+`/guilds/:code/compositions/:number/assignments/:pane` (for example `/guilds/x7kp2q/compositions/4/assignments/bt?raid=2`) shows who does what, worked out from the composition's groups, classes, specs and roles. Nothing is stored: change the composition and the assignments follow. Raid-wide duties cover both games; boss plans cover Gruul and Magtheridon, Serpentshrine Cavern, Tempest Keep, Mount Hyjal and Black Temple for TBC Anniversary, and Blackwing Lair plus draft Barrow Deeps and Hyjal Summit plans for WoW Forever. Without a pane the address opens `raid-wide`. Notes are copied for the MRT addon.
 
 ## Project Structure
 
@@ -189,3 +189,26 @@ src/
 ng generate component component-name
 ng generate --help       # full list of schematics
 ```
+
+
+## Forever launch raid research (checked 1 December 2026)
+
+| Raid | Players | Encounters | Entrance |
+| --- | --- | --- | --- |
+| Barrow Deeps | 10 | 8 | Connected entrances through Mount Hyjal, Winterspring and Blackmaw Hold |
+| Hyjal Summit | 20 | 13 | Mount Hyjal summit, near Nordrassil |
+
+Both are level 60 raids opening December 9, 2026, with weekly resets planned. Barrow Deeps explores the prison that once held Illidan. Hyjal starts with an ancient guardian and then branches through surface and underground ruins. These facts come from [Blizzard's raid overview](https://news.blizzard.com/en-us/article/24303009/world-of-warcraft-forever-raid-overviewlocations-raid-sizes-and-attunement). [The raid overview hub](https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations) lists no attunement for either new raid. Forever Hyjal Summit is separate from TBC's Battle for Mount Hyjal.
+
+The draft tabs include all eight and thirteen listed encounters, respectively. Names come from client/achievement lists, not a verified kill order:
+
+- Barrow Deeps: Chillhowl, Elder Tangleclaw, Khalith the Dreadspinner, Well of Sorrow, Amethrax, Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow. [60.tools client database](https://www.60.tools/raids/barrow-deeps).
+- Hyjal Summit: Bandalar, Ancient of Decay, Time-Lost Battalion, Sylvestris Dusksong, Old Gloomlurker, Gharalis the Abyssal, Kathris the Haunted, Anara Chillwind, Elder Minderel, Tracker Stillwind, Council of Thorns, Nythus the Dreambound, The Wild King. [Daybreak client findings](https://daybreakforever.com/discoveries/hyjal-summit).
+
+Earlier [Barrow Deeps lists](https://wowforevercodex.com/raids/barrow-deeps) use Deepscar Matriarch instead of Chillhowl. Whether this is a rename or another encounter is unresolved. Sources also disagree about Hyjal's final boss and route order. We use the achievement-list order for display only.
+
+Hyjal's datamined spell hints include healing fog, shared health, souls and fear, hazardous marks, a Fire vulnerability window, Dream effects, and Wild King forms and spirits. These support tentative duties, not a tested strategy. See [datamined ability coverage](https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined) and [client discoveries](https://daybreakforever.com/discoveries/hyjal-summit). Barrow Deeps lacks sufficient public spell evidence for encounter-specific assignments; [its client discoveries](https://daybreakforever.com/discoveries/barrow-deeps) mostly describe rooms, sealed loot and weapon art.
+
+Every boss receives generic tank and healer assignments based on roster order. Hyjal additionally has tentative ranged add priority, controlled dispels, Fire burst and Dream coordination where spell text suggests them. Draft labels and uncertainty appear in each boss note and its MRT export. Missing roles produce empty duties; healers without tanks receive raid healing.
+
+Not established before opening: reliable ability timing, damage tuning, required tank/healer counts, interruptibility, dispel types and timing, resistance requirements, complete loot tables, drop rates, or progression order. Do not infer these from boss names or import TBC Hyjal tactics. New tier gear and legendary-related client clues exist, but acquisition and encounter links need confirmation; see [Hyjal research](https://daybreakforever.com/discoveries/hyjal-summit) and [Barrow research](https://daybreakforever.com/discoveries/barrow-deeps).
