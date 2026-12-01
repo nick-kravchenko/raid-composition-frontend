@@ -21,6 +21,8 @@ export const ICONS = {
   freezingTrap: 'spell_frost_chainsofice.jpg',
   holyLight: 'spell_holy_holybolt.jpg',
   wordOfFortitude: 'spell_holy_wordfortitude.jpg',
+  divineSpirit: 'spell_holy_divinespirit.jpg',
+  shadowProtection: 'spell_shadow_antishadow.jpg',
   healingTouch: 'spell_nature_healingtouch.jpg',
   polymorph: 'spell_nature_polymorph.jpg',
   motw: 'spell_nature_regeneration.jpg',

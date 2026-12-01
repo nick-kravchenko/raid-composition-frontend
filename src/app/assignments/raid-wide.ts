@@ -124,16 +124,22 @@ export function raidWidePane(raid: RaidRoster, game: GameVersion): Pane {
                 ),
               ]
             : []
-          : ['Fortitude', 'Spirit', 'Shadow Protection'].map((buff, i) =>
+          : (
+              [
+                ['Fortitude', 'wordOfFortitude'],
+                ['Spirit', 'divineSpirit'],
+                ['Shadow Protection', 'shadowProtection'],
+              ] as const
+            ).map(([buff, icon], i) =>
               card(
-                'wordOfFortitude',
+                icon,
                 buff,
                 allPriests.length
                   ? [
                       {
                         caster: allPriests[i % allPriests.length],
                         target: 'Entire raid',
-                        icon: 'wordOfFortitude',
+                        icon,
                       },
                     ]
                   : [],
