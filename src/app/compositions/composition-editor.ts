@@ -1,4 +1,5 @@
 import { Character, CompositionRaid } from '../guild.models';
+import { discordName } from '../shared/discord-name';
 
 export type Roster = ReadonlyMap<string, Character>;
 
@@ -17,7 +18,7 @@ export function playerKey(character: Character | undefined): string | null {
 }
 
 export function playerLabel(character: Character): string | null {
-  return character.owner?.display_name ?? character.player_name ?? null;
+  return discordName(character.owner?.display_name) ?? character.player_name ?? null;
 }
 
 export function emptyRaid(size: number, title: string): CompositionRaid {

@@ -12,6 +12,7 @@ import { AuthService } from '../../auth/auth.service';
 import { SafeUser } from '../../auth/auth.models';
 import { GuildSelectionService } from '../../guilds/guild-selection.service';
 import { GuildSwitcherComponent } from './guild-switcher.component';
+import { discordName } from '../../shared/discord-name';
 
 @Component({
   selector: 'rc-header',
@@ -84,7 +85,7 @@ export class HeaderComponent {
   }
 
   displayName(user: SafeUser): string {
-    return user.discord.global_name ?? user.discord.username ?? 'Discord user';
+    return discordName(user.discord.global_name, user.discord.username) ?? 'Discord user';
   }
 
   username(user: SafeUser): string {

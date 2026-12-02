@@ -28,6 +28,7 @@ import {
 } from '../battlenet.service';
 import { DiscordLink, GameVersion, GuildMember } from '../guild.models';
 import { GuildService } from '../guild.service';
+import { discordName } from '../shared/discord-name';
 import { FactionIconComponent } from '../shared/faction-icon.component';
 import { ImportStatusComponent } from '../shared/import-status.component';
 import { PageHeaderComponent } from '../shared/page-header.component';
@@ -200,10 +201,11 @@ export class GuildSettingsComponent implements OnInit {
 
   memberName(member: GuildMember): string {
     return (
-      member.discord.display_name ??
-      member.discord.global_name ??
-      member.discord.username ??
-      'Discord user'
+      discordName(
+        member.discord.display_name,
+        member.discord.global_name,
+        member.discord.username,
+      ) ?? 'Discord user'
     );
   }
 

@@ -20,6 +20,7 @@ import {
   signal,
 } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
+import { discordName } from '../../shared/discord-name';
 
 @Component({
   selector: 'rc-profile',
@@ -98,8 +99,7 @@ export class ProfileComponent {
   readonly user = this.auth.currentUser;
   readonly displayName = computed(
     () =>
-      this.user()?.discord.global_name?.trim() ||
-      this.user()?.discord.username?.trim() ||
+      discordName(this.user()?.discord.global_name, this.user()?.discord.username) ??
       'Discord user',
   );
   readonly avatarFailed = linkedSignal({ source: this.user, computation: () => false });

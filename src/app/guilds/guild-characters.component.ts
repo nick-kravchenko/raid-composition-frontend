@@ -18,6 +18,7 @@ import { GuildService } from '../guild.service';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { CharacterFormComponent } from './character-form.component';
 import { GuildContext } from './guild-context';
+import { discordName } from '../shared/discord-name';
 
 /** A guild's roster by class; members, roster sync and ranks live on the settings page. */
 @Component({
@@ -172,7 +173,7 @@ export class GuildCharactersComponent implements OnInit {
   }
 
   characterPlayer(character: Character): string | null {
-    return character.owner?.display_name ?? character.player_name;
+    return discordName(character.owner?.display_name) ?? character.player_name;
   }
 
   playerTitle(character: Character, player: string): string {
