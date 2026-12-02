@@ -17,6 +17,7 @@ import { AuthService } from '../auth/auth.service';
 import {
   atLevelCap,
   CHARACTER_ROLES,
+  LEVEL_CAP,
   GAME_VERSIONS,
   RAID_SIZES,
   ROLE_FILTERS,
@@ -133,6 +134,18 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   readonly editingTitle = signal<number | null>(null);
   readonly confirmation = signal<{ raid: number; action: 'clear' | 'remove' } | null>(null);
   readonly rankFilter = signal<CharacterRank | ''>('');
+  /** Hides characters below the level cap; on by default, since they rarely raid. */
+  readonly capFilter = signal(true);
+  readonly levelCap = computed(() => {
+    const version = this.composition()?.game_version;
+    return version ? LEVEL_CAP[version] : null;
+  });
+  /** Unplaced characters before any filter, to tell "all placed" from "all filtered out". */
+  readonly unplacedCount = computed(() => {
+    const raids = this.raids();
+    const roster = this.roster();
+    return this.characters().filter((c) => isAvailable(raids, c, roster)).length;
+  });
   readonly roleFilterKeys = signal<ReadonlySet<string>>(new Set());
 
   private readonly raidGroups = viewChild<ElementRef<HTMLElement>>('raidGroups');
@@ -188,7 +201,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
     const keys = this.roleFilterKeys();
     return this.characters()
       .filter((c) => isAvailable(raids, c, roster))
-      .filter(atLevelCap)
+      .filter((c) => !this.capFilter() || atLevelCap(c))
       .filter((c) => !rank || c.rank === rank)
       .filter((c) => keys.size === 0 || matchesRoleFilter(c, keys))
       .sort((a, b) => a.class.localeCompare(b.class) || a.name.localeCompare(b.name));
@@ -265,6 +278,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   clearFilters(): void {
     this.rankFilter.set('');
     this.roleFilterKeys.set(new Set());
+    this.capFilter.set(false);
   }
 
   // Rendering helpers

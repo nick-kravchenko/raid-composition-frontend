@@ -86,6 +86,14 @@
               <option value="alt" [selected]="rankFilter() === 'alt'">Alt</option>
             </select>
           </label>
+          <label class="editor-check">
+            <input
+              type="checkbox"
+              [checked]="capFilter()"
+              (change)="capFilter.set($any($event.target).checked)"
+            />
+            Only level {{ levelCap() }}
+          </label>
           <div class="editor-role-filters">
             @for (option of roleFilters; track option.key) {
               <button
@@ -118,7 +126,7 @@
               <li class="editor-muted">
                 @if (characters().length === 0) {
                   This guild has no {{ versionLabel() }} characters.
-                } @else if (rankFilter() || roleFilterKeys().size > 0) {
+                } @else if (unplacedCount() > 0) {
                   No characters match these filters.
                   <button class="btn btn-ghost btn--sm" type="button" (click)="clearFilters()">
                     Clear filters

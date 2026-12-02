@@ -129,7 +129,7 @@ describe('CompositionEditorComponent', () => {
     expect(overlays().some((o) => o.classList.contains('visible'))).toBe(false);
   });
 
-  it('offers only characters at the level cap of the composition game', async () => {
+  it('hides characters below the level cap until the filter is unticked', async () => {
     await setup('admin');
     const base = component.characters()[0];
     component.characters.set([
@@ -137,7 +137,16 @@ describe('CompositionEditorComponent', () => {
       { ...base, id: 'levelling', level: 69 },
       { ...base, id: 'unknown', level: null },
     ]);
+    expect(component.capFilter()).toBe(true);
     expect(component.availableCharacters().map((c) => c.id)).toEqual(['capped', 'unknown']);
+
+    const box = fixture.nativeElement.querySelector('.editor-check input') as HTMLInputElement;
+    box.click();
+    expect(component.availableCharacters().map((c) => c.id)).toEqual([
+      'capped',
+      'levelling',
+      'unknown',
+    ]);
   });
 
   it('keeps characters without a role visible under filters of their class', async () => {
