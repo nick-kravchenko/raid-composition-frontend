@@ -156,6 +156,15 @@ const checks = [
       return status === 200 && body.includes('Signing in with Discord') && !postedByServer;
     },
   ],
+  [
+    'leaves the Discord bot install callback to the browser',
+    async () => {
+      const before = apiRequests.length;
+      const { status, body } = await get('/discord/install/callback?code=smoke&state=smoke');
+      const postedByServer = apiRequests.slice(before).some((r) => r.method === 'POST');
+      return status === 200 && body.includes('Connect Discord server') && !postedByServer;
+    },
+  ],
 ];
 
 let failed = false;

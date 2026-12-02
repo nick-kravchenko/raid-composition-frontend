@@ -1,5 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { NgTemplateOutlet, TitleCasePipe, UpperCasePipe, isPlatformBrowser } from '@angular/common';
+import {
+  DatePipe,
+  NgTemplateOutlet,
+  TitleCasePipe,
+  UpperCasePipe,
+  isPlatformBrowser,
+} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,7 +26,7 @@ import {
   battleNetError,
   realmLabel,
 } from '../battlenet.service';
-import { GameVersion, GuildMember } from '../guild.models';
+import { DiscordLink, GameVersion, GuildMember } from '../guild.models';
 import { GuildService } from '../guild.service';
 import { FactionIconComponent } from '../shared/faction-icon.component';
 import { ImportStatusComponent } from '../shared/import-status.component';
@@ -32,6 +38,7 @@ import { RankMappingComponent } from './rank-mapping.component';
 @Component({
   selector: 'rc-guild-settings',
   imports: [
+    DatePipe,
     FactionIconComponent,
     ImportStatusComponent,
     NgTemplateOutlet,
@@ -77,6 +84,11 @@ export class GuildSettingsComponent implements OnInit {
   readonly syncPending = signal(false);
   readonly syncError = signal('');
   readonly syncActive = activeSync;
+  /** The linked Discord server; null until loaded (admins only). */
+  readonly discord = signal<DiscordLink | null>(null);
+  readonly discordBusy = signal<'connect' | 'resync' | 'unlink' | null>(null);
+  readonly discordError = signal<string | null>(null);
+  readonly discordNotice = signal<string | null>(null);
   /** The game whose in-game ranks are mapped. */
   readonly rankGame = signal<GameVersion>('classicann');
 
@@ -96,6 +108,7 @@ export class GuildSettingsComponent implements OnInit {
     const generation = ++this.generation;
     const [first] = this.gameVersions();
     if (first) this.rankGame.set(first.value);
+    const discord = this.loadDiscord(generation);
     try {
       const members = await firstValueFrom(this.guildService.listMembers(this.context.id));
       if (generation !== this.generation) return;
@@ -104,7 +117,7 @@ export class GuildSettingsComponent implements OnInit {
       if (generation === this.generation)
         this.actionError.set('Failed to load the members. Please try again.');
     }
-    await this.loadSync(generation);
+    await Promise.all([discord, this.loadSync(generation)]);
   }
 
   private async loadSync(generation: number): Promise<void> {
@@ -186,7 +199,80 @@ export class GuildSettingsComponent implements OnInit {
   }
 
   memberName(member: GuildMember): string {
-    return member.discord.global_name ?? member.discord.username ?? 'Discord user';
+    return (
+      member.discord.display_name ??
+      member.discord.global_name ??
+      member.discord.username ??
+      'Discord user'
+    );
+  }
+
+  private async loadDiscord(generation: number): Promise<void> {
+    if (!this.isAdmin()) return;
+    try {
+      const link = await firstValueFrom(this.guildService.discordLink(this.context.id));
+      if (generation === this.generation) this.discord.set(link);
+    } catch {
+      if (generation === this.generation)
+        this.discordError.set('Failed to load the Discord server. Please try again.');
+    }
+  }
+
+  /** Leaves for Discord, where the admin picks a server; Discord sends them back afterwards. */
+  async connectDiscord(): Promise<void> {
+    if (this.discordBusy()) return;
+    this.discordBusy.set('connect');
+    this.discordError.set(null);
+    try {
+      const url = await firstValueFrom(this.guildService.discordInstallUrl(this.context.id));
+      window.location.assign(url);
+    } catch {
+      this.discordError.set('Failed to start connecting Discord. Please try again.');
+      this.discordBusy.set(null);
+    }
+  }
+
+  async resyncDiscord(): Promise<void> {
+    if (this.discordBusy()) return;
+    this.discordBusy.set('resync');
+    this.discordError.set(null);
+    this.discordNotice.set(null);
+    try {
+      await firstValueFrom(this.guildService.resyncDiscord(this.context.id));
+      this.discordNotice.set('Resync started. Names update within a minute.');
+    } catch (error) {
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      this.discordError.set(
+        status === 429
+          ? 'A resync ran recently. Try again in a few minutes.'
+          : status === 503
+            ? 'The bot is not reachable right now. Try again later.'
+            : 'Failed to start the resync. Please try again.',
+      );
+    } finally {
+      this.discordBusy.set(null);
+    }
+  }
+
+  async unlinkDiscord(): Promise<void> {
+    if (this.discordBusy()) return;
+    if (
+      !window.confirm(
+        'Unlink the Discord server? Names fall back to Discord profiles. The bot stays in the server until you remove it there.',
+      )
+    )
+      return;
+    this.discordBusy.set('unlink');
+    this.discordError.set(null);
+    this.discordNotice.set(null);
+    try {
+      await firstValueFrom(this.guildService.unlinkDiscord(this.context.id));
+      this.discord.set({ linked: false, server: null });
+    } catch {
+      this.discordError.set('Failed to unlink the Discord server. Please try again.');
+    } finally {
+      this.discordBusy.set(null);
+    }
   }
 
   async saveWarcraftLogsLink(): Promise<void> {

@@ -25,6 +25,10 @@ export interface GuildMemberDiscord {
   id: string;
   username: string | null;
   global_name: string | null;
+  /** Nickname in the guild's linked Discord server, when the member is in it. */
+  server_nick?: string | null;
+  /** What the guild's Discord server shows for this member, falling back to the login profile. */
+  display_name?: string | null;
   avatar_url: string;
 }
 
@@ -54,6 +58,30 @@ export type CharacterRank = 'main' | 'alt';
 export interface CharacterOwner {
   discord_id: string;
   display_name: string | null;
+  /** Nickname in the guild's linked Discord server, when the owner is a member. */
+  server_nick?: string | null;
+}
+
+/** The Discord server a guild is linked to. */
+export interface DiscordServer {
+  id: string;
+  name: string;
+  icon_url: string | null;
+  /** False once the bot was removed from the server; members then count as gone. */
+  bot_present: boolean;
+  member_count: number;
+  last_full_sync_at: string | null;
+}
+
+export interface DiscordLink {
+  linked: boolean;
+  server: DiscordServer | null;
+}
+
+export interface DiscordInstallResult {
+  guild_id: string;
+  guild_code: string;
+  server: DiscordServer;
 }
 
 export interface Character {

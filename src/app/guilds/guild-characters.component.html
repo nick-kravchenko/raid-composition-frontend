@@ -86,7 +86,11 @@
               </span>
               <span class="tile-side">
                 @if (characterPlayer(character); as player) {
-                  <span class="tile-player tile-ellipsis" [title]="player">{{ player }}</span>
+                  <span
+                    class="tile-player tile-ellipsis"
+                    [title]="playerTitle(character, player)"
+                    >{{ player }}</span
+                  >
                 }
               </span>
             </a>

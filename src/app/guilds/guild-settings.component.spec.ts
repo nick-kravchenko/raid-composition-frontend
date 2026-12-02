@@ -35,8 +35,25 @@ describe('GuildSettingsComponent', () => {
     promoteMember: vi.fn(),
     rejectApplicant: vi.fn(),
     getGuild: vi.fn(),
+    discordLink: vi.fn(),
+    discordInstallUrl: vi.fn(),
+    resyncDiscord: vi.fn(),
+    unlinkDiscord: vi.fn(),
+  };
+  const server = {
+    id: '123456789012345678',
+    name: 'Mighty Discord',
+    icon_url: null,
+    bot_present: true,
+    member_count: 42,
+    last_full_sync_at: '2026-12-02T12:00:00Z',
   };
   const battleNet = { guildStatus: vi.fn(), syncGuild: vi.fn() };
+
+  let discordLink: { linked: boolean; server: typeof server | null } = {
+    linked: false,
+    server: null,
+  };
 
   async function open(role: Guild['membership_role']) {
     guildService.listMembers.mockReturnValue(
@@ -44,6 +61,7 @@ describe('GuildSettingsComponent', () => {
     );
     guildService.promoteMember.mockReturnValue(of(member('new', 'raider')));
     battleNet.guildStatus.mockReturnValue(of({ imports: [] }));
+    guildService.discordLink.mockReturnValue(of(discordLink));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -103,5 +121,76 @@ describe('GuildSettingsComponent', () => {
     const context = TestBed.inject(GuildContext);
     expect(context.guild()).toBeNull();
     expect(context.error()).toContain('access changed');
+  });
+
+  describe('Discord server', () => {
+    const settled = async (role: Guild['membership_role']) => {
+      const fixture = await open(role);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture;
+    };
+
+    afterEach(() => {
+      discordLink = { linked: false, server: null };
+    });
+
+    it('offers admins to connect an unlinked guild', async () => {
+      const fixture = await settled('admin');
+      expect(buttons(fixture.nativeElement)).toContain('Connect Discord');
+      expect(guildService.discordLink).toHaveBeenCalledWith('guild-1');
+    });
+
+    it('is hidden from everyone but admins', async () => {
+      const fixture = await settled('officer');
+      expect(fixture.nativeElement.textContent).not.toContain('Discord server');
+      expect(guildService.discordLink).not.toHaveBeenCalled();
+    });
+
+    it('shows a linked server with resync and unlink', async () => {
+      discordLink = { linked: true, server };
+      const fixture = await settled('admin');
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).toContain('Mighty Discord');
+      expect(el.textContent).toContain('42 members');
+      expect(el.textContent).toContain('Bot active');
+      expect(buttons(el)).toEqual(expect.arrayContaining(['Resync now', 'Unlink']));
+    });
+
+    it('offers to connect again once the bot was removed', async () => {
+      discordLink = { linked: true, server: { ...server, bot_present: false } };
+      const fixture = await settled('admin');
+      expect(fixture.nativeElement.textContent).toContain('Bot removed');
+      expect(buttons(fixture.nativeElement)).toContain('Connect again');
+      expect(buttons(fixture.nativeElement)).not.toContain('Resync now');
+    });
+
+    it('explains a resync that came too soon', async () => {
+      discordLink = { linked: true, server };
+      const fixture = await settled('admin');
+      guildService.resyncDiscord.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 429 })),
+      );
+      await fixture.componentInstance.resyncDiscord();
+      expect(fixture.componentInstance.discordError()).toContain('few minutes');
+      expect(fixture.componentInstance.discordBusy()).toBeNull();
+    });
+
+    it('unlinks after confirmation', async () => {
+      discordLink = { linked: true, server };
+      const fixture = await settled('admin');
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      guildService.unlinkDiscord.mockReturnValue(of(undefined));
+      await fixture.componentInstance.unlinkDiscord();
+      expect(guildService.unlinkDiscord).toHaveBeenCalledWith('guild-1');
+      expect(fixture.componentInstance.discord()).toEqual({ linked: false, server: null });
+    });
+
+    it('prefers the server nickname for member names', async () => {
+      const fixture = await settled('admin');
+      const named = member('m', 'raider');
+      named.discord = { ...named.discord, global_name: 'Cheezy', display_name: 'Roomba' };
+      expect(fixture.componentInstance.memberName(named)).toBe('Roomba');
+    });
   });
 });

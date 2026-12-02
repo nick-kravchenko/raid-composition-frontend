@@ -174,4 +174,8 @@ export class GuildCharactersComponent implements OnInit {
   characterPlayer(character: Character): string | null {
     return character.owner?.display_name ?? character.player_name;
   }
+
+  playerTitle(character: Character, player: string): string {
+    return character.owner?.server_nick ? `${player} (nickname in the guild's Discord)` : player;
+  }
 }

@@ -105,6 +105,91 @@
         <p class="rc-muted">Characters and in-game ranks update from Battle.net automatically.</p>
       </section>
 
+      @if (isAdmin()) {
+        <section class="rc-panel" aria-labelledby="discord-title">
+          <h2 id="discord-title" class="rc-heading">Discord server</h2>
+          @if (discord(); as link) {
+            @if (link.server; as server) {
+              <div class="discord-server">
+                @if (server.icon_url) {
+                  <img class="member-avatar" [src]="server.icon_url" alt="" />
+                }
+                <span class="member-text">
+                  <span class="member-name">{{ server.name }}</span>
+                  <span class="member-handle">
+                    {{ server.member_count }} members
+                    @if (server.last_full_sync_at) {
+                      · synced {{ server.last_full_sync_at | date: 'MMM d, HH:mm' }}
+                    }
+                  </span>
+                </span>
+                @if (server.bot_present) {
+                  <span class="rc-badge rc-badge--gold">Bot active</span>
+                } @else {
+                  <span class="rc-badge">Bot removed</span>
+                }
+              </div>
+              @if (!server.bot_present) {
+                <p class="rc-muted">
+                  The bot was removed from this server, so its nicknames are no longer shown.
+                  Connect again to add it back.
+                </p>
+              }
+              <div class="member-actions">
+                @if (server.bot_present) {
+                  <button
+                    class="btn btn-ghost btn--sm"
+                    type="button"
+                    [disabled]="discordBusy() !== null"
+                    (click)="resyncDiscord()"
+                  >
+                    {{ discordBusy() === 'resync' ? 'Starting…' : 'Resync now' }}
+                  </button>
+                } @else {
+                  <button
+                    class="btn btn-primary btn--sm"
+                    type="button"
+                    [disabled]="discordBusy() !== null"
+                    (click)="connectDiscord()"
+                  >
+                    {{ discordBusy() === 'connect' ? 'Opening Discord…' : 'Connect again' }}
+                  </button>
+                }
+                <button
+                  class="btn btn-ghost btn--sm"
+                  type="button"
+                  [disabled]="discordBusy() !== null"
+                  (click)="unlinkDiscord()"
+                >
+                  {{ discordBusy() === 'unlink' ? 'Unlinking…' : 'Unlink' }}
+                </button>
+              </div>
+            } @else {
+              <p class="rc-muted">
+                Add the bot to your guild's Discord server to show the nicknames members use there.
+                The bot reads the member list only, never messages.
+              </p>
+              <div>
+                <button
+                  class="btn btn-primary btn--sm"
+                  type="button"
+                  [disabled]="discordBusy() !== null"
+                  (click)="connectDiscord()"
+                >
+                  {{ discordBusy() === 'connect' ? 'Opening Discord…' : 'Connect Discord' }}
+                </button>
+              </div>
+            }
+          }
+          @if (discordNotice()) {
+            <p class="rc-notice" role="status">{{ discordNotice() }}</p>
+          }
+          @if (discordError()) {
+            <p class="rc-notice rc-notice--error" role="alert">{{ discordError() }}</p>
+          }
+        </section>
+      }
+
       @if (playsForever()) {
         <section class="rc-panel" aria-labelledby="wcl-title">
           <h2 id="wcl-title" class="rc-heading">Warcraft Logs</h2>

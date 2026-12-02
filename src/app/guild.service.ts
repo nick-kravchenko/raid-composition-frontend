@@ -10,6 +10,8 @@ import {
   GameVersion,
   GuildRank,
   CharactersResponse,
+  DiscordInstallResult,
+  DiscordLink,
   Guild,
   GuildMember,
   GuildMembersResponse,
@@ -126,6 +128,49 @@ export class GuildService {
         { withCredentials: true },
       )
       .pipe(map((res) => res.member));
+  }
+
+  discordLink(guildId: string): Observable<DiscordLink> {
+    return this.http.get<DiscordLink>(`${this.apiBase}/guilds/${guildId}/discord`, {
+      withCredentials: true,
+    });
+  }
+
+  /** Discord's page for adding the bot to a server; the server picked there gets linked. */
+  discordInstallUrl(guildId: string): Observable<string> {
+    return this.http
+      .post<{ url: string }>(
+        `${this.apiBase}/guilds/${guildId}/discord/install-url`,
+        {},
+        { withCredentials: true },
+      )
+      .pipe(map((res) => res.url));
+  }
+
+  completeDiscordInstall(payload: {
+    state: string;
+    code?: string;
+    error?: string;
+  }): Observable<DiscordInstallResult> {
+    return this.http.post<DiscordInstallResult>(
+      `${this.apiBase}/discord/install/callback`,
+      payload,
+      { withCredentials: true },
+    );
+  }
+
+  resyncDiscord(guildId: string): Observable<void> {
+    return this.http.post<void>(
+      `${this.apiBase}/guilds/${guildId}/discord/resync`,
+      {},
+      { withCredentials: true },
+    );
+  }
+
+  unlinkDiscord(guildId: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiBase}/guilds/${guildId}/discord`, {
+      withCredentials: true,
+    });
   }
 
   /** Sets the guild's Warcraft Logs link; an empty link clears it. */

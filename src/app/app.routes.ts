@@ -16,6 +16,14 @@ export const routes: Routes = [
   },
   { path: 'auth/discord/callback', title: 'Signing in', component: DiscordCallbackComponent },
   {
+    path: 'discord/install/callback',
+    title: 'Connecting Discord',
+    loadComponent: () =>
+      import('./discord/discord-install-callback.component').then(
+        (m) => m.DiscordInstallCallbackComponent,
+      ),
+  },
+  {
     path: '',
     component: LayoutComponent,
     children: [
