@@ -145,6 +145,17 @@
                   >
                     {{ discordBusy() === 'resync' ? 'Starting…' : 'Resync now' }}
                   </button>
+                  <button
+                    class="btn btn-ghost btn--sm"
+                    type="button"
+                    title="Pick this server again on Discord to give the bot the permissions it needs now"
+                    [disabled]="discordBusy() !== null"
+                    (click)="connectDiscord()"
+                  >
+                    {{
+                      discordBusy() === 'connect' ? 'Opening Discord…' : 'Update bot permissions'
+                    }}
+                  </button>
                 } @else {
                   <button
                     class="btn btn-primary btn--sm"

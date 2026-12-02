@@ -154,7 +154,9 @@ describe('GuildSettingsComponent', () => {
       expect(el.textContent).toContain('Mighty Discord');
       expect(el.textContent).toContain('42 members');
       expect(el.textContent).toContain('Bot active');
-      expect(buttons(el)).toEqual(expect.arrayContaining(['Resync now', 'Unlink']));
+      expect(buttons(el)).toEqual(
+        expect.arrayContaining(['Resync now', 'Update bot permissions', 'Unlink']),
+      );
     });
 
     it('offers to connect again once the bot was removed', async () => {
