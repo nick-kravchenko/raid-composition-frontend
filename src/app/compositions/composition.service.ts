@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { API_BASE } from '../app.tokens';
-import { Composition, CompositionRaid, GameVersion } from '../guild.models';
+import { Composition, CompositionFlex, CompositionRaid, GameVersion } from '../guild.models';
 import { isUuid } from '../links';
 
 @Injectable({ providedIn: 'root' })
@@ -55,7 +55,13 @@ export class CompositionService {
   update(
     guildId: string,
     compositionId: string,
-    payload: { name: string; raid_size: number; raids: CompositionRaid[]; revision: number },
+    payload: {
+      name: string;
+      raid_size: number;
+      raids: CompositionRaid[];
+      flex: CompositionFlex;
+      revision: number;
+    },
   ): Observable<Composition> {
     return this.http
       .put<{ composition: Composition }>(this.url(guildId, compositionId), payload, {

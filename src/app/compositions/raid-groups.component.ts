@@ -28,6 +28,8 @@ export interface SlotDrop {
               [class.slot--highlight]="!!character && character.id === highlightId()"
               [attr.draggable]="character ? 'true' : null"
               [character]="character"
+              [specMenu]="!!character"
+              (specPick)="specPick.emit({ id: character!.id, anchor: $event })"
               (dragstart)="slotDragStart.emit(slot)"
               (dragend)="dragEnd.emit()"
               (dragover)="$event.preventDefault()"
@@ -55,6 +57,8 @@ export interface SlotDrop {
                 class="slot"
                 draggable="true"
                 [character]="character"
+                [specMenu]="!!character"
+                (specPick)="specPick.emit({ id: character!.id, anchor: $event })"
                 (dragstart)="benchDragStart.emit($index)"
                 (dragend)="dragEnd.emit()"
                 (click)="benchClick.emit($index)"
@@ -133,6 +137,8 @@ export class RaidGroupsComponent {
   readonly benchDragStart = output<number>();
   readonly benchDrop = output<DragEvent>();
   readonly dragEnd = output<void>();
+  /** The spec icon of a placed character was clicked, to flex its spec. */
+  readonly specPick = output<{ id: string; anchor: HTMLElement }>();
 
   readonly groups = computed(() => {
     const slots = this.slots();

@@ -1,4 +1,4 @@
-import { Character, CompositionRaid } from '../guild.models';
+import { Character, CompositionFlex, CompositionRaid, FlexSpec } from '../guild.models';
 import { discordName } from '../shared/discord-name';
 
 export type Roster = ReadonlyMap<string, Character>;
@@ -19,6 +19,55 @@ export function playerKey(character: Character | undefined): string | null {
 
 export function playerLabel(character: Character): string | null {
   return discordName(character.owner?.display_name) ?? character.player_name ?? null;
+}
+
+/**
+ * The roster as one composition plays it: flexed characters carry the flexed spec and role, and
+ * remember their own, so counts, coverage and assignments all follow the flex.
+ */
+export function applyFlex(
+  characters: readonly Character[],
+  flex: CompositionFlex | undefined,
+): Character[] {
+  if (!flex || Object.keys(flex).length === 0) return [...characters];
+  return characters.map((c) => {
+    const choice = Object.hasOwn(flex, c.id) ? flex[c.id] : undefined;
+    return choice
+      ? {
+          ...c,
+          spec: choice.spec,
+          role: choice.role,
+          flexed: true,
+          main_spec: c.spec,
+          main_role: c.role,
+        }
+      : c;
+  });
+}
+
+/** Only characters still placed keep their flex; the same object back when nothing changed. */
+export function pruneFlex(
+  raids: readonly CompositionRaid[],
+  flex: CompositionFlex,
+): CompositionFlex {
+  const placed = new Set(raids.flatMap((raid) => [...raid.slots, ...raid.bench]));
+  const ids = Object.keys(flex);
+  if (ids.every((id) => placed.has(id))) return flex;
+  return Object.fromEntries(ids.filter((id) => placed.has(id)).map((id) => [id, flex[id]]));
+}
+
+/** Sets or clears one character's flex; picking their own spec and role clears it. */
+export function withFlex(
+  flex: CompositionFlex,
+  character: Character,
+  choice: FlexSpec | null,
+): CompositionFlex {
+  const spec = character.main_spec ?? character.spec;
+  const role = character.main_role ?? character.role;
+  const { [character.id]: _previous, ...rest } = flex;
+  return choice && !(choice.spec === spec && choice.role === role)
+    ? { ...rest, [character.id]: choice }
+    : rest;
 }
 
 export function emptyRaid(size: number, title: string): CompositionRaid {

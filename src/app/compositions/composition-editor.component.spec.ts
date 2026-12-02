@@ -251,4 +251,66 @@ describe('CompositionEditorComponent', () => {
     expect(article.querySelectorAll('rc-raid-groups .groups rc-character-tile')).toHaveLength(size);
     expect(article.querySelectorAll('rc-raid-groups .groups .label')).toHaveLength(size / 5);
   });
+
+  describe('flex specs', () => {
+    const specButton = (id: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        `button[aria-label="Flex spec of Name-${id}"]`,
+      );
+
+    it('flexes a placed character for this composition and saves it', async () => {
+      await setup('admin');
+      expect(component.roleCount(component.raids()[0], 'tank')).toBe(0);
+
+      specButton('a')!.click();
+      fixture.detectChanges();
+      const options = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+          '.flex-menu button',
+        ),
+      ];
+      const label = (o: HTMLElement) =>
+        o.querySelector('span')?.textContent?.replace(/\s+/g, ' ').trim();
+      expect(options.map(label)).toEqual(['Fury melee', 'Arms melee', 'Protection tank']);
+      expect(options.map((o) => !!o.querySelector('.flex-main'))).toEqual([true, false, false]);
+      options.find((o) => o.textContent?.includes('Protection'))!.click();
+      fixture.detectChanges();
+
+      expect(component.flexMenu()).toBeNull();
+      expect(component.character('a')).toMatchObject({
+        spec: 'Protection',
+        role: 'tank',
+        flexed: true,
+      });
+      expect(component.roleCount(component.raids()[0], 'tank')).toBe(1);
+      expect(component.saveStatus()).toBe('unsaved');
+      expect(compositionService.update).not.toHaveBeenCalled();
+
+      vi.runAllTimers();
+      expect(compositionService.update).toHaveBeenCalledWith(
+        'g1',
+        'c1',
+        expect.objectContaining({ flex: { a: { spec: 'Protection', role: 'tank' } } }),
+      );
+    });
+
+    it('drops the flex when the character leaves the composition', async () => {
+      await setup('admin');
+      component.flex.set({ a: { spec: 'Protection', role: 'tank' } });
+      component.onSlotClick('a');
+      expect(component.flex()).toEqual({});
+    });
+
+    it('loads a stored flex and shows it to viewers without the menu', async () => {
+      composition.flex = { a: { spec: 'Arms', role: 'melee' } };
+      try {
+        await setup('raider');
+        expect(component.character('a')).toMatchObject({ spec: 'Arms', flexed: true });
+        expect(specButton('a')).toBeNull();
+        expect((fixture.nativeElement as HTMLElement).querySelector('.icon--flex')).not.toBeNull();
+      } finally {
+        delete composition.flex;
+      }
+    });
+  });
 });

@@ -165,3 +165,72 @@ $muted: #9d9d9d;
     max-height: 40vh;
   }
 }
+
+.flex-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.flex-menu {
+  position: fixed;
+  z-index: 41;
+  display: grid;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid #383838;
+  border-radius: 4px;
+  background: #24272c;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 2px;
+    background: none;
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    img {
+      width: 22px;
+      height: 22px;
+      border: 1px solid #000;
+    }
+  }
+}
+
+.flex-menu-title {
+  padding: 2px 8px 6px;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.flex-role {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.flex-main {
+  margin-left: auto;
+  color: #ffd100;
+  font-size: var(--text-xs);
+}
+
+.flex-option--current {
+  background: rgba(255, 209, 0, 0.12) !important;
+}
+
+.flex-reset {
+  margin-top: 4px;
+  border-top: 1px solid #383838 !important;
+  color: var(--text-secondary) !important;
+}

@@ -270,6 +270,7 @@
                 "
                 (benchDrop)="onBenchDrop($event, raidIndex)"
                 (dragEnd)="onDragEnd()"
+                (specPick)="openFlexMenu($event.id, $event.anchor)"
               />
             </article>
           }
@@ -298,3 +299,39 @@
     </div>
   }
 </div>
+
+@if (flexChoices(); as menu) {
+  <div class="flex-backdrop" (click)="closeFlexMenu()"></div>
+  <div
+    class="flex-menu"
+    role="menu"
+    [attr.aria-label]="'Spec ' + menu.character.name + ' plays in this composition'"
+    [style.top.px]="flexMenu()!.top"
+    [style.left.px]="flexMenu()!.left"
+    (keydown.escape)="closeFlexMenu()"
+  >
+    <p class="flex-menu-title">{{ menu.character.name }} plays</p>
+    @for (option of menu.options; track option.spec + option.role) {
+      <button
+        type="button"
+        role="menuitemradio"
+        [attr.aria-checked]="option.current"
+        [class.flex-option--current]="option.current"
+        (click)="chooseFlex({ spec: option.spec, role: option.role })"
+      >
+        <img [src]="'assets/icons/' + option.icon" alt="" />
+        <span
+          >{{ option.spec }} <span class="flex-role">{{ option.role }}</span></span
+        >
+        @if (option.main) {
+          <span class="flex-main">Main</span>
+        }
+      </button>
+    }
+    @if (menu.character.flexed) {
+      <button type="button" role="menuitem" class="flex-reset" (click)="chooseFlex(null)">
+        Back to main spec
+      </button>
+    }
+  </div>
+}

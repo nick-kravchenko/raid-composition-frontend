@@ -1,6 +1,7 @@
 import { Character, CompositionRaid } from '../guild.models';
 import {
   Roster,
+  applyFlex,
   autoPlace,
   clearRaid,
   discordPings,
@@ -11,8 +12,10 @@ import {
   mrtExport,
   placeInSlot,
   playerKey,
+  pruneFlex,
   resizeRaids,
   sanitizeRaids,
+  withFlex,
 } from './composition-editor';
 
 function character(id: string, overrides: Partial<Character> = {}): Character {
@@ -242,5 +245,44 @@ describe('raid tools', () => {
 
   it('omits the whisper when the current user is not in the raid', () => {
     expect(discordPings(raidWith(10, 'main'), roster, 'other')).toBe('<@d1>');
+  });
+});
+
+describe('flex specs', () => {
+  const druid = character('d', { class: 'druid', spec: 'Restoration', role: 'heal' });
+  const raids = (slots: (string | null)[], bench: string[] = []): CompositionRaid[] => [
+    { title: 'A', slots, bench },
+  ];
+
+  it('plays the flexed spec and remembers the own one', () => {
+    const [flexed, other] = applyFlex([druid, character('w')], {
+      d: { spec: 'Feral', role: 'tank' },
+    });
+    expect(flexed).toMatchObject({
+      spec: 'Feral',
+      role: 'tank',
+      flexed: true,
+      main_spec: 'Restoration',
+      main_role: 'heal',
+    });
+    expect(other.flexed).toBeUndefined();
+    expect(druid.spec).toBe('Restoration');
+  });
+
+  it('keeps flexes of placed characters only', () => {
+    const flex = {
+      d: { spec: 'Feral', role: 'tank' as const },
+      w: { spec: 'Arms', role: 'melee' as const },
+    };
+    expect(pruneFlex(raids(['d', null], ['w']), flex)).toBe(flex);
+    expect(pruneFlex(raids(['d', null]), flex)).toEqual({ d: flex.d });
+  });
+
+  it('clears the flex when the own spec is picked again', () => {
+    const flex = withFlex({}, druid, { spec: 'Feral', role: 'tank' });
+    expect(flex).toEqual({ d: { spec: 'Feral', role: 'tank' } });
+    const [flexed] = applyFlex([druid], flex);
+    expect(withFlex(flex, flexed, { spec: 'Restoration', role: 'heal' })).toEqual({});
+    expect(withFlex(flex, flexed, null)).toEqual({});
   });
 });

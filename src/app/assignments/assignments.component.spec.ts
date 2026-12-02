@@ -32,6 +32,7 @@ describe('AssignmentsComponent', () => {
       query?: Record<string, string>;
       signedIn?: boolean;
       response?: Observable<Composition>;
+      flex?: Composition['flex'];
     } = {},
   ): Promise<void> {
     const composition = {
@@ -45,6 +46,7 @@ describe('AssignmentsComponent', () => {
         slots: [id, ...new Array(9).fill(null)],
         bench: [],
       })),
+      flex: options.flex,
     } as unknown as Composition;
     const user = signal(options.signedIn === false ? null : { id: 'me' });
     await TestBed.configureTestingModule({
@@ -142,6 +144,16 @@ describe('AssignmentsComponent', () => {
     await fixture.componentInstance.copy('note', item);
     expect(fixture.componentInstance.copyError()).toBe(true);
     vi.unstubAllGlobals();
+  });
+
+  it('plays the specs flexed in the composition', async () => {
+    await setup({ flex: { a: { spec: 'Enhancement', role: 'melee' } } });
+    const roster = (
+      fixture.componentInstance as unknown as { roster: () => ReadonlyMap<string, Character> }
+    ).roster();
+    expect(roster.get('a')).toMatchObject({ spec: 'Enhancement', role: 'melee', flexed: true });
+    expect(roster.get('b')).toMatchObject({ spec: 'Restoration', role: 'heal' });
+    expect(element.querySelector('.icon--flex')).not.toBeNull();
   });
 
   it('explains a missing approval', async () => {

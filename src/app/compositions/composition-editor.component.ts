@@ -21,13 +21,16 @@ import {
   RAID_SIZES,
   ROLE_FILTERS,
   RoleFilterOption,
+  findClass,
 } from '../game-data';
 import {
   Character,
   CharacterRank,
   CharacterRole,
   Composition,
+  CompositionFlex,
   CompositionRaid,
+  FlexSpec,
   Guild,
 } from '../guild.models';
 import { GuildService } from '../guild.service';
@@ -41,6 +44,7 @@ import { CharacterTileComponent } from './character-tile.component';
 import { RaidGroupsComponent } from './raid-groups.component';
 import {
   Roster,
+  applyFlex,
   autoPlace,
   clearRaid,
   discordPings,
@@ -50,9 +54,11 @@ import {
   moveToBench,
   mrtExport,
   placeInSlot,
+  pruneFlex,
   removeCharacter,
   resizeRaids,
   sanitizeRaids,
+  withFlex,
 } from './composition-editor';
 import { CompositionService } from './composition.service';
 
@@ -114,6 +120,10 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   private readonly _title = inject(PageTitle).showDetail(computed(() => this.name().trim()));
   readonly raidSize = signal(25);
   readonly raids = signal<CompositionRaid[]>([]);
+  /** Specs characters play in this composition instead of their own. */
+  readonly flex = signal<CompositionFlex>({});
+  /** The open flex menu: whose spec, and where on screen. */
+  readonly flexMenu = signal<{ id: string; top: number; left: number } | null>(null);
   readonly unauthenticated = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly saveStatus = signal<SaveStatus>('saved');
@@ -145,7 +155,25 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   readonly versionLabel = computed(
     () => GAME_VERSIONS.find((v) => v.value === this.composition()?.game_version)?.label ?? '',
   );
-  readonly roster = computed<Roster>(() => new Map(this.characters().map((c) => [c.id, c])));
+  readonly roster = computed<Roster>(
+    () => new Map(applyFlex(this.characters(), this.flex()).map((c) => [c.id, c])),
+  );
+  /** The character whose flex menu is open, and the specs its class can play. */
+  readonly flexChoices = computed(() => {
+    const menu = this.flexMenu();
+    const character = menu ? this.roster().get(menu.id) : undefined;
+    if (!character) return null;
+    const mainSpec = character.main_spec ?? character.spec;
+    const mainRole = character.main_role ?? character.role;
+    return {
+      character,
+      options: (findClass(character.class)?.specs ?? []).map((option) => ({
+        ...option,
+        current: option.spec === character.spec && option.role === character.role,
+        main: option.spec === mainSpec && option.role === mainRole,
+      })),
+    };
+  });
   /** Each raid's slots and bench as characters, for drawing. */
   readonly raidViews = computed(() =>
     this.raids().map((raid) => ({
@@ -218,6 +246,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
       this.name.set(composition.name);
       this.raidSize.set(composition.raid_size);
       this.revision = composition.revision;
+      this.flex.set(composition.flex ?? {});
       this.raids.set(sanitizeRaids(composition.raids, composition.raid_size, this.roster()));
       this.dirty = false;
       this.saveStatus.set('saved');
@@ -277,6 +306,27 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
 
   onBenchClick(id: string): void {
     this.apply(removeCharacter(this.raids(), id));
+  }
+
+  openFlexMenu(id: string, anchor: HTMLElement): void {
+    if (!this.canEdit()) return;
+    const box = anchor.getBoundingClientRect();
+    this.flexMenu.set({ id, top: box.bottom + 4, left: box.left });
+  }
+
+  closeFlexMenu(): void {
+    this.flexMenu.set(null);
+  }
+
+  /** Plays `choice` in this composition; null, or the character's own spec, clears the flex. */
+  chooseFlex(choice: FlexSpec | null): void {
+    const target = this.flexChoices();
+    this.flexMenu.set(null);
+    if (!target || !this.canEdit()) return;
+    const next = withFlex(this.flex(), target.character, choice);
+    if (JSON.stringify(next) === JSON.stringify(this.flex())) return;
+    this.flex.set(next);
+    this.scheduleSave();
   }
 
   onDragStart(source: DragSource): void {
@@ -392,6 +442,8 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
   private apply(raids: CompositionRaid[]): void {
     if (raids === this.raids()) return;
     this.raids.set(raids);
+    // Leaving the composition ends a flex; placed again, a character starts at its own spec.
+    this.flex.update((flex) => pruneFlex(raids, flex));
     this.scheduleSave();
   }
 
@@ -421,6 +473,7 @@ export class CompositionEditorComponent implements OnInit, OnDestroy {
           name: this.name().trim(),
           raid_size: this.raidSize(),
           raids: this.raids(),
+          flex: this.flex(),
           revision: this.revision,
         }),
       );

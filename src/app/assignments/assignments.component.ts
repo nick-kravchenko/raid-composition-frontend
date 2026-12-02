@@ -16,7 +16,7 @@ import { firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { CharacterTileComponent } from '../compositions/character-tile.component';
 import { RaidGroupsComponent } from '../compositions/raid-groups.component';
-import { sanitizeRaids } from '../compositions/composition-editor';
+import { applyFlex, sanitizeRaids } from '../compositions/composition-editor';
 import { CompositionService } from '../compositions/composition.service';
 import { Character, Composition, CompositionRaid, Guild } from '../guild.models';
 import { GuildService } from '../guild.service';
@@ -130,11 +130,13 @@ export class AssignmentsComponent implements OnInit {
         ),
       );
       this.guild.set(guild);
+      // Assignments follow the specs characters play in this composition.
       this.roster.set(
         new Map(
-          characters
-            .filter((c) => c.game_version === composition.game_version)
-            .map((c) => [c.id, c]),
+          applyFlex(
+            characters.filter((c) => c.game_version === composition.game_version),
+            composition.flex,
+          ).map((c) => [c.id, c]),
         ),
       );
       this.composition.set(composition);

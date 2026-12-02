@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { specIcon } from '../game-data';
 import { Character } from '../guild.models';
@@ -8,7 +8,35 @@ import { playerLabel } from './composition-editor';
   selector: 'rc-character-tile',
   template: `
     @if (character(); as c) {
-      <img class="icon" [src]="'assets/icons/' + icon()" alt="" draggable="false" />
+      @if (specMenu()) {
+        <button
+          class="spec-button"
+          type="button"
+          draggable="false"
+          aria-haspopup="menu"
+          [attr.aria-label]="'Flex spec of ' + c.name"
+          [title]="specTitle()"
+          (click)="$event.stopPropagation(); specPick.emit($any($event.currentTarget))"
+          (dragstart)="$event.preventDefault(); $event.stopPropagation()"
+        >
+          <img
+            class="icon"
+            [class.icon--flex]="c.flexed"
+            [src]="'assets/icons/' + icon()"
+            alt=""
+            draggable="false"
+          />
+        </button>
+      } @else {
+        <img
+          class="icon"
+          [class.icon--flex]="c.flexed"
+          [src]="'assets/icons/' + icon()"
+          [attr.title]="c.flexed ? specTitle() : null"
+          alt=""
+          draggable="false"
+        />
+      }
       <span class="name" [style.color]="'var(--class-' + c.class + ')'" [title]="c.name">
         <span class="rank" [class.rank--alt]="c.rank === 'alt'"></span>
         <span class="text">{{ c.name }}</span>
@@ -49,6 +77,23 @@ import { playerLabel } from './composition-editor';
       height: 2em;
       margin-right: 4px;
       border: 1px solid #000;
+    }
+    /* A spec played in this composition only. */
+    .icon--flex {
+      border-color: #ffd100;
+      box-shadow: 0 0 0 1px #ffd100;
+    }
+    .spec-button {
+      display: flex;
+      flex: none;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+    }
+    .spec-button:hover .icon,
+    .spec-button:focus-visible .icon {
+      filter: brightness(1.25);
     }
     .name {
       display: flex;
@@ -97,6 +142,17 @@ import { playerLabel } from './composition-editor';
 })
 export class CharacterTileComponent {
   readonly character = input<Character | null | undefined>(null);
+  /** Makes the spec icon a button that asks for the flex menu. */
+  readonly specMenu = input(false);
+  readonly specPick = output<HTMLElement>();
+  readonly specTitle = computed(() => {
+    const c = this.character();
+    if (!c) return '';
+    const playing = `${c.spec || 'Unknown spec'} (${c.role})`;
+    return c.flexed
+      ? `Flexed to ${playing}. Main: ${c.main_spec || 'unknown'} (${c.main_role})`
+      : `${playing}. Click to flex.`;
+  });
   readonly icon = computed(() => {
     const c = this.character();
     return c ? specIcon(c.class, c.spec, c.role) : '';

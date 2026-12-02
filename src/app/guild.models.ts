@@ -107,6 +107,10 @@ export interface Character {
   spec_manual?: boolean;
   talents?: { name: string; points: number }[] | null;
   talent_spec?: string | null;
+  /** Set when a composition flexes the character: its own spec and role, before the flex. */
+  flexed?: boolean;
+  main_spec?: string;
+  main_role?: CharacterRole;
   /** Effective rank: the override, or the automatic rank. */
   rank: CharacterRank;
   rank_override?: CharacterRank | null;
@@ -146,6 +150,15 @@ export interface CompositionRaid {
   bench: string[];
 }
 
+/** A spec a character plays in one composition instead of their own. */
+export interface FlexSpec {
+  spec: string;
+  role: CharacterRole;
+}
+
+/** Flexed specs by character id. */
+export type CompositionFlex = Record<string, FlexSpec>;
+
 export interface Composition {
   id: string;
   /** Number within the guild, for links. */
@@ -155,6 +168,8 @@ export interface Composition {
   name: string;
   raid_size: number;
   raids: CompositionRaid[];
+  /** Absent from servers that predate flex specs. */
+  flex?: CompositionFlex;
   revision: number;
   created_at: string;
   updated_at: string;
